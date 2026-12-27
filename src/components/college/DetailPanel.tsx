@@ -111,9 +111,16 @@ function Why({ view, isWholeAverage }: { view: TrackView; isWholeAverage: boolea
   const { comparison, mine } = view
   const lines: string[] = []
   if (comparison.kind === 'judged') {
-    const { d } = comparison
+    const { low, high, label } = comparison
+    const { d } = low
+    if (low.d !== high.d) {
+      lines.push(`내 환산값에서 70% 컷을 뺀 차이는 자료에 따라 ${formatDiff(low.d)}에서 ${formatDiff(high.d)}까지예요.`)
+      if (label === '자료에 따라 다름') lines.push(`한쪽 자료로는 ${low.label.slice(4)}, 다른 쪽으로는 ${high.label.slice(4)}이에요.`)
+    } else
+      lines.push(
+        d === 0 ? '내 환산값이 70% 컷과 같아요.' : `내 환산값이 70% 컷보다 ${formatAverage(Math.abs(d))} ${d > 0 ? '커요. 컷보다 낮은' : '작아요. 컷보다 높은'} 성적이에요.`,
+      )
     lines.push(
-      d === 0 ? '내 환산값이 70% 컷과 같아요.' : `내 환산값이 70% 컷보다 ${formatAverage(Math.abs(d))} ${d > 0 ? '커요. 컷보다 낮은' : '작아요. 컷보다 높은'} 성적이에요.`,
       `차이 ${formatDiff(COMFORTABLE_MAX)} 이하 여유, ${formatDiff(SIMILAR_MAX)} 이하 비슷, 그보다 크면 부족. 이 앱이 임의로 정한 참고 기준이에요.`,
     )
   } else if (comparison.why === 'holistic') lines.push('서류와 면접의 영향이 커서 판정하지 않아요.')
@@ -124,8 +131,6 @@ function Why({ view, isWholeAverage }: { view: TrackView; isWholeAverage: boolea
 
   if (mine.kind === 'noGrades') lines.push('반영 교과의 성적을 넣으면 내 환산값이 나와요.')
   if (mine.kind === 'noRanks') lines.push('반영 교과에 석차와 수강자 수를 넣은 과목이 없어요.')
-  if (mine.kind === 'outOfRange')
-    lines.push('5등급 평균이 3.00을 넘어 평균 기준으로는 환산할 수 없어요. 석차를 넣거나 석차 기준으로 바꾸면 비교할 수 있어요.')
   if (mine.kind === 'ok') {
     const from = isWholeAverage ? '전 과목' : '반영 교과'
     lines.push(`내 환산값은 ${from}${mine.excluded > 0 ? ` 중 석차가 없는 ${mine.excluded}과목을 빼고` : '으로'} 구했어요.`.replace('교과으로', '교과로'))

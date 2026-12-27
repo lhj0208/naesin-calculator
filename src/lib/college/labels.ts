@@ -1,9 +1,9 @@
 import type { College } from '../types'
-import type { Comparison, MyNineGrade, VerdictLabel } from './compare'
+import type { Comparison, VerdictLabel } from './compare'
 import type { Minimum } from './data'
 import { evaluateMinimum } from './minimum'
 
-export type VerdictTone = 'comfortable' | 'similar' | 'short' | 'reference' | 'needRank' | 'needGrades' | 'noData'
+export type VerdictTone = 'comfortable' | 'similar' | 'short' | 'varies' | 'reference' | 'needRank' | 'needGrades' | 'noData'
 export type MinimumTone = 'met' | 'unmet' | 'none' | 'input' | 'unknown'
 export interface ShortLabel<Tone> {
   tone: Tone
@@ -14,12 +14,12 @@ const JUDGED: Record<VerdictLabel, ShortLabel<VerdictTone>> = {
   '입결보다 여유': { tone: 'comfortable', text: '여유' },
   '입결과 비슷': { tone: 'similar', text: '비슷' },
   '입결보다 부족': { tone: 'short', text: '부족' },
+  '자료에 따라 다름': { tone: 'varies', text: '자료에 따라 다름' },
 }
 const REFERENCE: ShortLabel<VerdictTone> = { tone: 'reference', text: '참고만' }
-const NEED_RANK: ShortLabel<VerdictTone> = { tone: 'needRank', text: '석차로 확인' }
 
 /** 판정 결과를 목록에 쓸 짧은 말로 바꾼다 */
-export function trackLabel(comparison: Comparison, mine: MyNineGrade): ShortLabel<VerdictTone> {
+export function trackLabel(comparison: Comparison): ShortLabel<VerdictTone> {
   if (comparison.kind === 'judged') return JUDGED[comparison.label]
   switch (comparison.why) {
     case 'holistic':
@@ -28,9 +28,9 @@ export function trackLabel(comparison: Comparison, mine: MyNineGrade): ShortLabe
     case 'noResult':
       return { tone: 'noData', text: '자료 없음' }
     case 'belowTable':
-      return NEED_RANK
+      return { tone: 'needRank', text: '석차로 확인' }
     case 'noMine':
-      return mine.kind === 'outOfRange' ? NEED_RANK : { tone: 'needGrades', text: '성적 필요' }
+      return { tone: 'needGrades', text: '성적 필요' }
   }
 }
 

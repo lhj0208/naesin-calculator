@@ -35,9 +35,6 @@ export function Condition({ data, dispatch }: { data: AppData; dispatch: Dispatc
       {basis === 'rank' && nine.total > 0 && nine.used === 0 && (
         <p className="hint">석차를 넣은 과목이 없어요. 석차를 넣거나 평균 기준으로 바꿔 주세요.</p>
       )}
-      {nine.outOfRange && (
-        <p className="hint">평균이 3.00을 넘어 평균 기준으로는 비교할 수 없어요. 석차를 넣거나 석차 기준으로 바꾸면 비교할 수 있어요.</p>
-      )}
       {editing && (
         <div className="condition-edit">
           <ExamGrades exam={exam} dispatch={dispatch} />
@@ -51,7 +48,7 @@ export function Condition({ data, dispatch }: { data: AppData; dispatch: Dispatc
               ))}
             </div>
             <small>
-              {basis === 'rank' ? `석차 ${nine.used}/${nine.total}과목으로 환산해요.` : '전 과목 평균을 환산표에 넣어요.'} 자동은 학점의
+              {basis === 'rank' ? `석차 ${nine.used}/${nine.total}과목으로 환산해요.` : '전 과목 평균을 두 자료의 환산표에 넣어요.'} 자동은 학점의
               80% 이상에 석차를 넣었을 때 석차로 계산해요.
             </small>
           </fieldset>

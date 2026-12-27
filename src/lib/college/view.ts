@@ -65,6 +65,6 @@ export function viewItem(item: Item, data: AppData): TrackView {
     cut: cut70 === null && average !== null ? { label: '평균', value: average } : { label: '70%', value: cut70 },
     mine,
     comparison,
-    verdict: trackLabel(comparison, mine),
+    verdict: trackLabel(comparison),
   }
 }

@@ -1,5 +1,5 @@
 import { average, isGraded, totals } from '../average'
-import { nineByAverage, nineByRank } from '../nineGrade'
+import { nineByAverage, nineByRank, type Nine } from '../nineGrade'
 import { rankStatus } from '../rankGrade'
 import type { Basis, College, Course } from '../types'
 
@@ -21,9 +21,7 @@ export function rankNote(courses: Course[], setting: College['basis']): string |
 }
 
 export interface OverallNine {
-  value: number | null
-  /** 평균 기준 환산표의 범위를 벗어남 */
-  outOfRange: boolean
+  nine: Nine | null
   /** 계산에 쓴 과목 수와 등급이 있는 과목 수 */
   used: number
   total: number
@@ -37,8 +35,7 @@ export function overallNine(courses: Course[], basis: Basis): OverallNine {
   const total = courses.filter(isGraded).length
   if (basis === 'rank') {
     const { average: value, used } = nineByRank(courses)
-    return { value, outOfRange: false, used, total }
+    return { nine: value === null ? null : { low: value, high: value }, used, total }
   }
-  const nine = nineByAverage(average(courses))
-  return { value: nine.kind === 'ok' ? nine.value : null, outOfRange: nine.kind === 'outOfRange', used: total, total }
+  return { nine: nineByAverage(average(courses)), used: total, total }
 }

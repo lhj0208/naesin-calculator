@@ -10,11 +10,17 @@ import { Summary } from './components/Summary'
 import { TopBar } from './components/TopBar'
 import { createAutosave } from './lib/autosave'
 import { createDefaultData } from './lib/defaults'
+import { browserStorage, readView, writeView } from './lib/prefs'
 import { clearOwnKeys, COLLEGE_KEY, DATA_KEY, EXTRA_KEY, loadData } from './lib/storage'
 import type { AppData } from './lib/types'
 import { reducer } from './state'
 import { useTheme } from './theme'
 import { useRoute } from './useRoute'
+
+/** 2026년 9월 자료로 환산표를 바꿨다는 안내 */
+const TABLE_NOTICE = 'nine-table-2026-09'
+/** 예전 숫자를 본 적이 없는 사람에게는 알리지 않는다 */
+const skipTableNotice = () => writeView(browserStorage(), { seen: [...readView(browserStorage()).seen, TABLE_NOTICE] })
 
 interface Boot {
   data: AppData
@@ -52,6 +58,7 @@ function boot(): Boot {
         extraCorrupt: loaded.extraCorrupt,
       }
     case 'empty':
+      skipTableNotice()
       return { data: fallback, autosave: createAutosave(storage, fallback), ...clean }
     case 'corrupt':
       return {
@@ -79,6 +86,11 @@ export function App() {
   const [theme, setTheme] = useTheme()
   const { route, go, closeDetail } = useRoute()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [tableNotice, setTableNotice] = useState(() => !readView(browserStorage()).seen.includes(TABLE_NOTICE))
+  const closeTableNotice = () => {
+    skipTableNotice()
+    setTableNotice(false)
+  }
 
   const shownTab = useRef(route.tab)
   useEffect(() => {
@@ -138,6 +150,7 @@ export function App() {
       // 저장소가 막혀 있으면 지울 것도 없다. 화면만 처음으로 돌린다.
     }
     setTheme('system')
+    closeTableNotice()
     const next = createDefaultData()
     if (autosave) setSaveState(autosave.saveAll(next) ? 'ok' : 'failed')
     replaceAll(next)
@@ -176,7 +189,7 @@ export function App() {
         )}
         {/* 다른 탭을 보는 동안에도 고른 학기와 열어 둔 과목이 남도록 숨기기만 한다 */}
         <div hidden={route.tab !== 'home'}>
-          <Home data={data} dispatch={dispatch} go={go} />
+          <Home data={data} dispatch={dispatch} go={go} onCloseTableNotice={tableNotice ? closeTableNotice : null} />
         </div>
         <div hidden={route.tab !== 'grades'}>
           <CourseList courses={data.courses} dispatch={dispatch} confirm={setConfirmation} />

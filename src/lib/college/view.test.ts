@@ -28,7 +28,7 @@ test('조사한 전형', () => {
     detailUnit: null,
     isCustom: false,
     cut: { label: '70%', value: 1.53 },
-    mine: { kind: 'ok', value: 2 },
+    mine: { kind: 'ok', low: 2, high: 2 },
     verdict: { text: '부족' },
     minimum: { text: '최저 등급 입력' },
   })
@@ -59,8 +59,8 @@ test('직접 입력한 전형은 전 과목으로 비교한다', () => {
 })
 
 test('직접 고른 기준이 자동보다 우선한다', () => {
-  // 5등급 평균 2.00은 환산표에서 3.16이다
-  expect(view('sogang-1', data({ basis: 'average' })).mine).toMatchObject({ kind: 'ok', value: 3.16 })
+  // 5등급 평균 2.00은 경기 자료로 3.11, 부산 자료로 3.30이다
+  expect(view('sogang-1', data({ basis: 'average' })).mine).toMatchObject({ kind: 'ok', low: 3.11, high: 3.3 })
 })
 
 test('원문을 찾지 못한 전형은 반영 교과가 없다고 단정하지 않는다', () => {

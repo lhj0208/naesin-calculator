@@ -14,6 +14,7 @@ const SHAPES: Record<VerdictTone | MinimumTone, ReactNode> = {
     </>
   ),
   short: <path className="fill" d="M1.5 2.5h11L7 12.5z" />,
+  varies: <path className="stroke" d="M2 4.5h10M2 9.5h10" />,
   reference: dash,
   needRank: dotted,
   needGrades: dotted,

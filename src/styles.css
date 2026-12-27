@@ -376,6 +376,22 @@ legend {
   border-radius: 0.375rem;
 }
 
+.notice.slim {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  max-width: none;
+  padding: 0 0.5rem 0 1rem;
+  font-size: 0.9375rem;
+}
+
+.notice button.text {
+  color: inherit;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
 /* 홈 */
 .big {
   margin: 0.25rem 0 0.75rem;
@@ -446,6 +462,15 @@ legend {
   font-variant-numeric: tabular-nums;
 }
 
+/* 9등급 환산은 범위라 한 줄을 다 쓴다 */
+.averages > div:first-child {
+  flex: 1 0 100%;
+}
+
+.averages > div:first-child dd {
+  font-size: 1.125rem;
+}
+
 .averages dt {
   display: flex;
   align-items: center;
@@ -464,7 +489,7 @@ legend {
 }
 
 .averages dd small {
-  display: block;
+  margin-left: 0.25rem;
   font-size: 0.8125rem;
   white-space: nowrap;
 }
@@ -1020,7 +1045,7 @@ legend {
   stroke-width: 2;
 }
 
-.badge:is(.comfortable, .similar, .short) {
+.badge:is(.comfortable, .similar, .short, .varies) {
   padding: 0.0625rem 0.5rem;
   font-weight: 650;
   border-radius: 0.25rem;
@@ -1039,6 +1064,11 @@ legend {
 .badge.short {
   color: var(--short-ink);
   background: var(--short-bg);
+}
+
+.badge.varies {
+  color: var(--ink);
+  background: var(--tint);
 }
 
 .badge.unmet {
@@ -1345,6 +1375,15 @@ small.mine {
 .scale > .dot.mine {
   margin: -0.625rem 0 0 -0.625rem;
   box-shadow: none;
+}
+
+.band {
+  position: absolute;
+  top: 3.3125rem;
+  min-width: 0.75rem;
+  height: 0.75rem;
+  background: var(--accent);
+  border-radius: 0.375rem;
 }
 
 .scale-mine {
@@ -1822,12 +1861,6 @@ dialog::backdrop {
     font-size: 7.5rem;
   }
 
-  .averages {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
   .more-body {
     grid-template-columns: 1fr 1fr;
   }
@@ -1954,7 +1987,7 @@ dialog::backdrop {
 /* 한 줄에 네 칸이 들어가는 폭 */
 @media (min-width: 48rem) {
   .open {
-    grid-template-columns: minmax(0, 1fr) 6rem 7.5rem 9.5rem;
+    grid-template-columns: minmax(0, 1fr) 6rem 9.75rem 9.5rem;
     min-height: 2.5rem;
   }
 

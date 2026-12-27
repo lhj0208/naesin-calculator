@@ -38,42 +38,54 @@ describe('내 환산값', () => {
     makeCourse({ name: '한국사1', group: '사회', credits: 4, grade: 2 }),
     makeCourse({ name: '통합사회1', group: '사회', credits: 4, grade: 3 }),
   ]
-  const nine = (avg: number) => (nineByAverage(avg) as { value: number }).value
+  const ok = (avg: number) => ({ kind: 'ok', low: nineByAverage(avg)!.low, high: nineByAverage(avg)!.high, excluded: 0 })
 
   test('전 과목, 또는 확인된 반영 교과만 쓴다', () => {
-    expect(myNineGrade(courses, null, 'average')).toEqual({ kind: 'ok', value: nine(9 / 4), excluded: 0 })
-    expect(myNineGrade(courses, subjectsOf('cau-1'), 'average')).toEqual({ kind: 'ok', value: nine(9 / 4), excluded: 0 })
-    expect(myNineGrade(courses, subjectsOf('hanyang-1'), 'average')).toEqual({ kind: 'ok', value: nine(6 / 3), excluded: 0 })
+    expect(myNineGrade(courses, null, 'average')).toEqual(ok(9 / 4))
+    expect(myNineGrade(courses, subjectsOf('cau-1'), 'average')).toEqual(ok(9 / 4))
+    expect(myNineGrade(courses, subjectsOf('hanyang-1'), 'average')).toEqual(ok(6 / 3))
     // 경희대 자연계열: 국어, 수학, 영어, 과학과 한국사
-    expect(myNineGrade(courses, subjectsOf('khu-1'), 'average', extraCoursesOf('khu-1'))).toEqual({ kind: 'ok', value: nine(3 / 2), excluded: 0 })
+    expect(myNineGrade(courses, subjectsOf('khu-1'), 'average', extraCoursesOf('khu-1'))).toEqual(ok(3 / 2))
   })
 
   test('석차 기준은 석차가 없는 과목 수를 알려준다', () => {
     const ranked = [{ ...courses[0], rank: 8, headcount: 200 }, courses[1]]
-    expect(myNineGrade(ranked, null, 'rank')).toEqual({ kind: 'ok', value: 1, excluded: 1 })
+    expect(myNineGrade(ranked, null, 'rank')).toEqual({ kind: 'ok', low: 1, high: 1, excluded: 1 })
     expect(myNineGrade(courses, null, 'rank')).toEqual({ kind: 'noRanks' })
   })
 
-  test('쓸 성적이 없거나 환산 범위를 벗어나면 이유를 돌려준다', () => {
+  test('쓸 성적이 없으면 이유를 돌려주고, 3등급보다 낮아도 환산한다', () => {
     expect(myNineGrade([], null, 'average')).toEqual({ kind: 'noGrades' })
     expect(myNineGrade([], null, 'rank')).toEqual({ kind: 'noGrades' })
     expect(myNineGrade([courses[1]], subjectsOf('hanyang-1'), 'average')).toEqual({ kind: 'noGrades' })
-    expect(myNineGrade([makeCourse({ grade: 4 })], null, 'average')).toEqual({ kind: 'outOfRange' })
+    expect(myNineGrade([makeCourse({ grade: 4 })], null, 'average')).toEqual(ok(4))
   })
 })
 
 describe('전형 비교', () => {
-  const mine = { kind: 'ok', value: 1.39, excluded: 0 } as const
+  const mine = { kind: 'ok', low: 1.39, high: 1.39, excluded: 0 } as const
   const base = { type: '교과', cut70: 2, average: null, basis: 'average', mine } as const
 
   test('평균 기준에서 컷이 환산표의 최솟값보다 낮으면 판정하지 않는다', () => {
     const at = (basis: Basis, cut70: number) => compareTrack({ ...base, basis, cut70 })
     expect(at('average', 1.12)).toEqual({ kind: 'notJudged', why: 'belowTable' })
-    expect(at('average', 1.38)).toEqual({ kind: 'notJudged', why: 'belowTable' })
-    expect(at('average', 1.39)).toEqual({ kind: 'judged', d: 0, label: '입결과 비슷' })
-    expect(at('rank', 1.12)).toEqual({ kind: 'judged', d: 0.27, label: '입결보다 부족' })
-    // 최솟값은 환산표에서 온다: 전 과목 1등급의 환산값
-    expect(nineByAverage(1)).toEqual({ kind: 'ok', value: NINE_TABLE_MIN })
+    // 경기 자료의 최솟값은 1.24지만 한 자료로만 판정하지 않는다
+    expect(at('average', NINE_TABLE_MIN - 0.01)).toEqual({ kind: 'notJudged', why: 'belowTable' })
+    expect(at('average', NINE_TABLE_MIN)).toMatchObject({ kind: 'judged', label: '입결과 비슷' })
+    const same = { d: 0.27, label: '입결보다 부족' }
+    expect(at('rank', 1.12)).toEqual({ kind: 'judged', low: same, high: same, label: '입결보다 부족' })
+  })
+
+  test('두 자료의 판정이 다르면 자료에 따라 다르다고 한다', () => {
+    const judge = (avg: number, cut70: number) => compareTrack({ ...base, cut70, mine: { kind: 'ok', ...nineByAverage(avg)!, excluded: 0 } })
+    expect(judge(1.5, 2.05)).toEqual({
+      kind: 'judged',
+      low: { d: 0.15, label: '입결과 비슷' },
+      high: { d: 0.34, label: '입결보다 부족' },
+      label: '자료에 따라 다름',
+    })
+    expect(judge(2, 1.89)).toMatchObject({ label: '입결보다 부족' })
+    expect(judge(1.5, 2.7)).toMatchObject({ label: '입결보다 여유' })
   })
 
   test('종합과 과기원은 컷이 있어도 판정하지 않는다', () => {

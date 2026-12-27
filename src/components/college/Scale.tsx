@@ -1,10 +1,10 @@
-import { formatAverage } from '../../lib/format'
+import { formatAverage, formatRange } from '../../lib/format'
 import { gradeScale } from '../../lib/college/scale'
 import type { TrackView } from '../../lib/college/view'
 
 /** 내 환산값과 컷을 한 선 위에 찍는다. 값이 없으면 점도 없다 */
 export function Scale({ view }: { view: TrackView }) {
-  const mine = view.mine.kind === 'ok' ? view.mine.value : null
+  const mine = view.mine.kind === 'ok' ? view.mine : null
   const cuts = [
     { key: 'half', label: '50% 컷', value: view.cut50 },
     { key: 'seventy', label: '70% 컷', value: view.cut70 },
@@ -12,7 +12,9 @@ export function Scale({ view }: { view: TrackView }) {
   ].flatMap(cut => (cut.value === null ? [] : [{ ...cut, value: cut.value }]))
   if (mine === null && cuts.length === 0) return null
 
-  const { max, percent } = gradeScale([...cuts.map(c => c.value), ...(mine === null ? [] : [mine])])
+  const { max, percent } = gradeScale([...cuts.map(c => c.value), ...(mine === null ? [] : [mine.low, mine.high])])
+  const isRange = mine !== null && mine.low !== mine.high
+  const edge = isRange ? '5rem' : '3rem'
   return (
     <>
       <div className="scale" aria-hidden="true">
@@ -25,10 +27,14 @@ export function Scale({ view }: { view: TrackView }) {
         {mine !== null && (
           <>
             {/* 양 끝에서도 글자가 창 밖으로 나가지 않게 한다 */}
-            <span className="scale-mine" style={{ left: `clamp(3rem, ${percent(mine)}%, 100% - 3rem)` }}>
-              내 환산값 <b>{formatAverage(mine)}</b>
+            <span className="scale-mine" style={{ left: `clamp(${edge}, ${percent((mine.low + mine.high) / 2)}%, 100% - ${edge})` }}>
+              내 환산값 <b>{formatRange(mine)}</b>
             </span>
-            <span className="dot mine" style={{ left: `${percent(mine)}%` }} />
+            {isRange ? (
+              <span className="band" style={{ left: `${percent(mine.low)}%`, width: `${percent(mine.high) - percent(mine.low)}%` }} />
+            ) : (
+              <span className="dot mine" style={{ left: `${percent(mine.low)}%` }} />
+            )}
           </>
         )}
         {cuts.map(({ key, value }) => (
@@ -36,7 +42,7 @@ export function Scale({ view }: { view: TrackView }) {
         ))}
       </div>
       <ul className="scale-key">
-        {mine !== null && <li className="visually-hidden">내 환산값 {formatAverage(mine)}</li>}
+        {mine !== null && <li className="visually-hidden">내 환산값 {formatRange(mine)}</li>}
         {cuts.map(({ key, label, value }) => (
           <li key={key}>
             <span className={`dot ${key}`} aria-hidden="true" />
@@ -45,6 +51,11 @@ export function Scale({ view }: { view: TrackView }) {
             </span>
           </li>
         ))}
+        {cuts.length > 0 && (
+          <li>
+            <small>9등급제 숫자</small>
+          </li>
+        )}
       </ul>
     </>
   )

@@ -50,18 +50,14 @@ describe('전 과목 환산값', () => {
   const courses = [plain, ranked, makeCourse({ grade: null }), makeCourse({ grade: 'none' })]
 
   test('기존 계산과 같은 값에 쓴 과목 수를 붙인다', () => {
-    expect(overallNine(courses, 'rank')).toEqual({ value: nineByRank(courses).average, outOfRange: false, used: 1, total: 2 })
-    expect(overallNine(courses, 'average')).toEqual({
-      value: (nineByAverage(average(courses)) as { value: number }).value,
-      outOfRange: false,
-      used: 2,
-      total: 2,
-    })
+    const value = nineByRank(courses).average
+    expect(overallNine(courses, 'rank')).toEqual({ nine: { low: value, high: value }, used: 1, total: 2 })
+    expect(overallNine(courses, 'average')).toEqual({ nine: nineByAverage(average(courses)), used: 2, total: 2 })
   })
 
-  test('값이 없거나 범위 밖인 경우', () => {
-    expect(overallNine([], 'average')).toEqual({ value: null, outOfRange: false, used: 0, total: 0 })
-    expect(overallNine([plain], 'rank')).toEqual({ value: null, outOfRange: false, used: 0, total: 1 })
-    expect(overallNine([{ ...plain, grade: 4 }], 'average')).toEqual({ value: null, outOfRange: true, used: 1, total: 1 })
+  test('값이 없는 경우와 3등급보다 낮은 평균', () => {
+    expect(overallNine([], 'average')).toEqual({ nine: null, used: 0, total: 0 })
+    expect(overallNine([plain], 'rank')).toEqual({ nine: null, used: 0, total: 1 })
+    expect(overallNine([{ ...plain, grade: 4 }], 'average').nine).toMatchObject({ low: 6.21, high: 6.71 })
   })
 })

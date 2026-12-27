@@ -2,7 +2,8 @@ import { useRef, type Dispatch } from 'react'
 import { average, isGraded, SETS, type SetId } from '../lib/average'
 import { basisText, overallNine, resolveBasis } from '../lib/college/basis'
 import { buildList } from '../lib/college/list'
-import { formatAverage } from '../lib/format'
+import { formatAverage, formatRange } from '../lib/format'
+import { topPercent } from '../lib/nineGrade'
 import type { Route } from '../lib/route'
 import type { AppData } from '../lib/types'
 import type { Action } from '../state'
@@ -26,9 +27,11 @@ interface Props {
   data: AppData
   dispatch: Dispatch<Action>
   go(route: Route): void
+  /** 환산표가 바뀌어 숫자가 달라졌다는 안내. 닫지 않은 사람에게만 있다 */
+  onCloseTableNotice: (() => void) | null
 }
 
-export function Home({ data, dispatch, go }: Props) {
+export function Home({ data, dispatch, go, onCloseTableNotice }: Props) {
   const { courses, college } = data
   const isWide = useMinWidth(64)
   const picks = useRef<HTMLElement>(null)
@@ -54,6 +57,7 @@ export function Home({ data, dispatch, go }: Props) {
   const all = average(courses)
   const basis = resolveBasis(courses, college.basis)
   const nine = overallNine(courses, basis)
+  const top = all === null ? null : topPercent(all)
   const { starred } = buildList(college, '전체')
   const openCollege = () => go({ tab: 'college', detail: null })
 
@@ -76,6 +80,14 @@ export function Home({ data, dispatch, go }: Props) {
 
   return (
     <>
+      {onCloseTableNotice && (
+        <p className="notice slim">
+          환산표를 새 자료로 바꿔 숫자가 달라졌어요.
+          <button type="button" className="text" onClick={onCloseTableNotice}>
+            확인
+          </button>
+        </p>
+      )}
       <div className="overview">
         <section aria-labelledby="average-title">
           <h2 id="average-title">전 과목 평균</h2>
@@ -86,12 +98,15 @@ export function Home({ data, dispatch, go }: Props) {
               <dt>
                 9등급 환산{' '}
                 <Info label="9등급 환산">
-                  <NineGradePanel courses={courses} />
+                  <NineGradePanel courses={courses} setting={college.basis} />
                 </Info>
               </dt>
               <dd>
-                {nine.outOfRange ? '범위 밖' : formatAverage(nine.value)}
-                <small>{basisText(basis, nine)}</small>
+                {nine.nine ? `${basis === 'average' ? '약 ' : ''}${formatRange(nine.nine)}` : '–'}
+                <small>
+                  {basisText(basis, nine)}
+                  {top !== null && `, 상위 약 ${Math.round(top)}%`}
+                </small>
               </dd>
             </div>
             {OTHERS.map(set => (

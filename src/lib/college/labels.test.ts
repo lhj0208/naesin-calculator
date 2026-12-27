@@ -5,9 +5,9 @@ import { compareTrack, type MyNineGrade } from './compare'
 import { admissions } from './data'
 import { customMinimumLabel, minimumLabel, trackLabel } from './labels'
 
-const ok = (value: number): MyNineGrade => ({ kind: 'ok', value, excluded: 0 })
+const ok = (low: number, high = low): MyNineGrade => ({ kind: 'ok', low, high, excluded: 0 })
 const label = (mine: MyNineGrade, over: Partial<Parameters<typeof compareTrack>[0]> = {}) =>
-  trackLabel(compareTrack({ type: '교과', cut70: 2, average: null, basis: 'rank', mine, ...over }), mine)
+  trackLabel(compareTrack({ type: '교과', cut70: 2, average: null, basis: 'rank', mine, ...over }))
 
 describe('판정의 짧은 표시', () => {
   test.each<[string, ReturnType<typeof label>, string, string]>([
@@ -19,7 +19,8 @@ describe('판정의 짧은 표시', () => {
     ['평균만 공개', label(ok(2), { cut70: null, average: 1.7 }), 'reference', '참고만'],
     ['입결 없음', label(ok(2), { cut70: null }), 'noData', '자료 없음'],
     ['컷이 환산표보다 낮음', label(ok(2), { cut70: 1.12, basis: 'average' }), 'needRank', '석차로 확인'],
-    ['내 평균이 3.00 초과', label({ kind: 'outOfRange' }, { basis: 'average' }), 'needRank', '석차로 확인'],
+    ['두 자료의 판정이 다름', label(ok(2.1, 2.3), { basis: 'average' }), 'varies', '자료에 따라 다름'],
+    ['두 자료의 판정이 같음', label(ok(2.3, 2.5), { basis: 'average' }), 'short', '부족'],
     ['성적 없음', label({ kind: 'noGrades' }), 'needGrades', '성적 필요'],
     ['석차 없음', label({ kind: 'noRanks' }), 'needGrades', '성적 필요'],
   ])('%s', (_, got, tone, text) => {

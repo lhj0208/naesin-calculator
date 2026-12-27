@@ -147,12 +147,12 @@ export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose }:
       )}
 
       <div className="disclaimer">
-        <p>과거 9등급제 입결을 환산한 참고 자료예요. 지원 전 모집요강을 확인하세요.</p>
+        <p>입결은 모두 과거 9등급제 숫자예요. 참고만 하고 지원 전 모집요강을 확인하세요.</p>
         <Info label="판정 기준">
           <p className="popover-title">여유, 비슷, 부족은 어떻게 정하나요?</p>
           <p>
             내 9등급 환산값에서 70% 컷을 뺀 차이가 {formatDiff(COMFORTABLE_MAX)} 이하면 여유, {formatDiff(SIMILAR_MAX)} 이하면 비슷, 그보다
-            크면 부족이에요. 공식 기준이 아니라 이 앱이 임의로 정한 참고 기준이에요.
+            크면 부족이에요. 평균 기준일 때는 두 자료로 따로 판정하고, 결과가 다르면 "자료에 따라 다름"이라고 표시해요. 공식 기준이 아니라 이 앱이 임의로 정한 참고 기준이에요.
           </p>
           <p>종합전형과 과기원은 서류와 면접의 영향이 커서 판정하지 않고 "참고만"으로 표시해요.</p>
         </Info>

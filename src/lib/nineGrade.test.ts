@@ -1,16 +1,52 @@
-import { expect, test } from 'vitest'
-import { nineByAverage, nineByRank } from './nineGrade'
+import { describe, expect, test } from 'vitest'
+import { NINE_TABLE_MIN, nineByAverage, nineByRank, topPercent } from './nineGrade'
 import { makeCourse } from './testCourse'
 
-test('평균 기준: 표를 선형보간한다', () => {
-  expect(nineByAverage(1.375)).toMatchObject({ kind: 'ok', value: expect.closeTo(2.105, 3) })
-  expect(nineByAverage(1)).toEqual({ kind: 'ok', value: 1.39 })
-  expect(nineByAverage(3)).toEqual({ kind: 'ok', value: 4.75 })
+describe('평균 기준', () => {
+  test('경기와 부산 자료의 값을 범위로 돌려준다', () => {
+    expect(nineByAverage(2)).toEqual({ low: 3.11, high: 3.3, busanOnly: false })
+    expect(nineByAverage(1.5)).toEqual({ low: 2.2, high: 2.39, busanOnly: false })
+    expect(nineByAverage(3)).toEqual({ low: 4.72, high: 5.03, busanOnly: false })
+  })
+
+  test('표의 줄 사이는 직선으로 잇는다', () => {
+    const nine = nineByAverage(1.93)!
+    expect(nine.high).toBeCloseTo(3.168, 3)
+    expect(nine.low).toBeCloseTo(2.967, 3)
+    // 1.167처럼 경기 자료에서 확인하지 못한 줄도 앞뒤 값으로 잇는다
+    expect(nineByAverage(1.1665)!.low).toBeCloseTo((1.24 + 1.9) / 2, 3)
+  })
+
+  test('경기 자료가 끝나는 4.50을 넘으면 부산 값 하나만 쓴다', () => {
+    expect(nineByAverage(4.5)).toEqual({ low: 6.93, high: expect.closeTo(7.855, 9), busanOnly: false })
+    expect(nineByAverage(4.6)).toEqual({ low: expect.closeTo(8.084, 9), high: expect.closeTo(8.084, 9), busanOnly: true })
+    expect(nineByAverage(5)).toEqual({ low: 9, high: 9, busanOnly: true })
+  })
+
+  test('전 과목 1등급에서도 두 자료를 모두 쓸 수 있는 가장 작은 컷이 최솟값이다', () => {
+    expect(nineByAverage(1)).toEqual({ low: 1.24, high: NINE_TABLE_MIN, busanOnly: false })
+    expect(NINE_TABLE_MIN).toBe(1.28)
+  })
+
+  test('어떤 평균에서도 낮은 값이 높은 값보다 크지 않고, 평균이 나빠지면 둘 다 커진다', () => {
+    let before = nineByAverage(1)!
+    for (let hundredths = 101; hundredths <= 500; hundredths++) {
+      const nine = nineByAverage(hundredths / 100)!
+      expect(nine.low).toBeLessThanOrEqual(nine.high)
+      expect(nine.high).toBeGreaterThan(before.high)
+      expect(nine.low).toBeGreaterThan(before.low)
+      before = nine
+    }
+  })
+
+  test('값이 없으면 null이다', () => {
+    expect(nineByAverage(null)).toBeNull()
+  })
 })
 
-test('평균 기준: 범위 밖과 값 없음', () => {
-  expect(nineByAverage(3.01)).toEqual({ kind: 'outOfRange' })
-  expect(nineByAverage(null)).toEqual({ kind: 'none' })
+test('상위 몇 %인지는 부산 자료의 분포로 구한다', () => {
+  expect(topPercent(1.93)).toBeCloseTo(14.86, 2)
+  expect([topPercent(1), topPercent(2), topPercent(5)]).toEqual([0.68, 16.58, 100])
 })
 
 test('석차 기준: 석차가 있는 과목만 가중평균하고 나머지는 제외 수로 센다', () => {

@@ -5,6 +5,12 @@ export function formatAverage(n: number | null): string {
   return n === null ? '–' : round2(n)
 }
 
+/** 9등급 환산 범위. 둘째 자리까지 같으면 숫자 하나만 쓴다 */
+export function formatRange({ low, high }: { low: number; high: number }): string {
+  const [a, b] = [round2(low), round2(high)]
+  return a === b ? a : `${a}~${b}`
+}
+
 /** 부호를 붙인 차이. 반올림해서 0이면 부호를 쓰지 않는다 */
 export function formatDiff(n: number | null): string {
   if (n === null) return '–'
