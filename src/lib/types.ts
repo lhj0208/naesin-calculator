@@ -59,12 +59,23 @@ export interface Criterion {
   weights: [number, number, number] | null
 }
 
+/** 기말 필요 점수를 구하는 과목 하나의 평가. 빈칸은 null */
+export interface ExamPlan {
+  /** 이미 끝난 평가. weight는 학기 점수에 들어가는 비율(%) */
+  parts: { name: string; weight: number | null; max: number | null; score: number | null }[]
+  final: { weight: number | null; max: number | null }
+  /** 성취도 A, B, C, D의 경계 점수 */
+  cuts: [number, number, number, number]
+}
+
 /** 공개된 옛 버전이 모르는 값. 옛 탭이 성적을 고칠 때 지워지지 않게 성적 칸과 따로 저장한다 */
 export interface Extra {
   goal: GoalPlan
   /** 과목 id → 값. 아무것도 넣지 않은 과목은 없다 */
   courses: Record<string, CourseExtra>
   criteria: Criterion[]
+  /** 과목 id → 평가 */
+  exams: Record<string, ExamPlan>
 }
 
 export type ExamArea = '국어' | '수학' | '영어' | '사회탐구' | '과학탐구' | '한국사'

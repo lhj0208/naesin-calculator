@@ -1213,6 +1213,84 @@ a.button:hover {
   overflow-wrap: anywhere;
 }
 
+/* 기말 필요 점수 */
+.final {
+  margin-top: 1.5rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.final > summary {
+  padding: 0.625rem 0;
+}
+
+.final > summary b {
+  font-size: 1.125rem;
+  color: var(--ink);
+}
+
+.final-body {
+  display: grid;
+  gap: 1.25rem 3rem;
+  padding: 0.5rem 0;
+}
+
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.part input {
+  min-width: 0;
+}
+
+.part > button {
+  padding: 0 0.25rem;
+}
+
+.part-name {
+  grid-column: 1;
+  align-self: center;
+  font-weight: 650;
+}
+
+/* 기말고사는 받은 점수 칸이 비어 있다 */
+.part-name ~ .field:last-child {
+  grid-column: 4;
+}
+
+.need {
+  margin: 0.5rem 0;
+}
+
+.need :is(th, td) {
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.need thead th {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.need .field {
+  width: 4.5rem;
+}
+
+/* 칸 이름은 표의 머리글에 있어 화면 낭독기에만 읽힌다 */
+.need .field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* 전형 한 줄 */
 .badge {
   display: inline-flex;
@@ -2167,6 +2245,10 @@ dialog::backdrop {
   .goal-result {
     padding-left: 1.5rem;
     border-left: 4px solid var(--accent);
+  }
+
+  .final-body {
+    grid-template-columns: 1fr 1fr;
   }
 
   .compare :is(th, td) {

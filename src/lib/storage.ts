@@ -15,6 +15,7 @@ import {
   type Criterion,
   type CustomTrack,
   type ExamArea,
+  type ExamPlan,
   type Extra,
   type Goal,
   type GoalPlan,
@@ -113,16 +114,36 @@ function readCriterion(v: unknown): Criterion {
   return { id, name, groups, weights: weights as Criterion['weights'] }
 }
 
+function readExamPlan(v: unknown): ExamPlan {
+  check(isDict(v) && Array.isArray(v.parts) && isDict(v.final) && Array.isArray(v.cuts), '기말 계산에 넣은 값을 읽을 수 없어요.')
+  const amount = (n: unknown): number | null => {
+    check(n === null || (typeof n === 'number' && Number.isFinite(n) && n >= 0), '기말 계산의 숫자가 잘못됐어요.')
+    return n
+  }
+  const cuts = v.cuts.map(amount)
+  check(cuts.length === 4 && !cuts.includes(null), '성취도 경계 점수가 잘못됐어요.')
+  return {
+    parts: v.parts.map(p => {
+      check(isDict(p) && typeof p.name === 'string', '평가 이름이 잘못됐어요.')
+      return { name: p.name, weight: amount(p.weight), max: amount(p.max), score: amount(p.score) }
+    }),
+    final: { weight: amount(v.final.weight), max: amount(v.final.max) },
+    cuts: cuts as ExamPlan['cuts'],
+  }
+}
+
 function readExtra(v: unknown): Extra {
   check(isDict(v), '더 적은 정보를 읽을 수 없어요.')
   check(isDict(v.courses), '과목 종류와 성취도를 읽을 수 없어요.')
   check(Array.isArray(v.criteria), '내 기준 목록이 없어요.')
+  check(isDict(v.exams), '기말 계산에 넣은 값을 읽을 수 없어요.')
   const criteria = v.criteria.map(readCriterion)
   check(isUnique(criteria.map(c => c.id)), 'id가 같은 내 기준이 있어요.')
   return {
     goal: readGoalPlan(v.goal),
     courses: Object.fromEntries(Object.entries(v.courses).map(([id, info]) => [id, readCourseExtra(info)])),
     criteria,
+    exams: Object.fromEntries(Object.entries(v.exams).map(([id, plan]) => [id, readExamPlan(plan)])),
   }
 }
 
@@ -378,6 +399,14 @@ export function parseTarget(text: string): number | null {
   if (!/^\d+(\.\d*)?$/.test(trimmed)) return null
   const n = Number(trimmed)
   return n >= 1 && n <= 5 ? n : null
+}
+
+/** 0부터 1000까지, 소수 둘째 자리까지의 점수나 비율. 아니면 null */
+export function parseScore(text: string): number | null {
+  const trimmed = text.trim()
+  if (!/^\d{1,4}(\.\d{0,2})?$/.test(trimmed)) return null
+  const n = Number(trimmed)
+  return n <= 1000 ? n : null
 }
 
 /** 1부터 9까지, 소수 둘째 자리까지의 입결 컷. 아니면 null */

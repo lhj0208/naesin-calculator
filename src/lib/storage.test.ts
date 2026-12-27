@@ -42,6 +42,13 @@ const extra: Extra = {
     { id: 'k1', name: '가상 기준', groups: ['국어', '수학'], weights: [20, 40, 40] },
     { id: 'k2', name: '', groups: null, weights: null },
   ],
+  exams: {
+    a: {
+      parts: [{ name: '중간고사', weight: 30, max: 100, score: 82.5 }],
+      final: { weight: null, max: 100 },
+      cuts: [90, 80, 70, 60],
+    },
+  },
 }
 
 const data: AppData = {
@@ -334,6 +341,15 @@ describe('셋째 칸', () => {
   ])('내 기준을 거절: %s', (_name, patch) => {
     const criteria = [{ ...extra.criteria[0], ...patch }]
     expect(parseExtra(JSON.stringify({ version: 1, ...extra, criteria }))).toEqual({ ok: false, reason: expect.stringMatching(/[가-힣]/) })
+  })
+
+  test.each([
+    ['점수가 음수', { parts: [{ name: '', weight: 30, max: 100, score: -1 }] }],
+    ['비율이 글자', { final: { weight: '30', max: 100 } }],
+    ['경계가 세 개', { cuts: [90, 80, 70] }],
+  ])('기말 계산을 거절: %s', (_name, patch) => {
+    const exams = { a: { ...extra.exams.a, ...patch } }
+    expect(parseExtra(JSON.stringify({ version: 1, ...extra, exams }))).toEqual({ ok: false, reason: expect.stringMatching(/[가-힣]/) })
   })
 
   test.each([

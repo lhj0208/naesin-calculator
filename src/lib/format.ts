@@ -11,6 +11,17 @@ export function formatRange({ low, high }: { low: number; high: number }): strin
   return a === b ? a : `${a}~${b}`
 }
 
+type Pair = '은/는' | '이/가' | '이에요/예요' | '로/으로'
+
+/** 숫자 뒤에 읽는 소리에 맞는 조사를 붙인다. 1.89는, 1.53은 */
+export function particle(number: string, pair: Pair): string {
+  const last = number.at(-1) ?? ''
+  const [first, second] = pair.split('/')
+  // 0, 3, 6은 받침으로, 1, 7, 8은 ㄹ 받침으로 끝난다
+  if (pair === '로/으로') return number + ('036'.includes(last) ? second : first)
+  return number + ('013678'.includes(last) ? first : second)
+}
+
 /** 부호를 붙인 차이. 반올림해서 0이면 부호를 쓰지 않는다 */
 export function formatDiff(n: number | null): string {
   if (n === null) return '–'

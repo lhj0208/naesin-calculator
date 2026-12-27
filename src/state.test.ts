@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { createDefaultData, createEmptyCollege, createEmptyExtra } from './lib/defaults'
 import { average } from './lib/average'
+import { createExamPlan } from './lib/finalScore'
 import { makeCourse } from './lib/testCourse'
 import type { AppData } from './lib/types'
 import { reducer } from './state'
@@ -93,6 +94,12 @@ describe('과목 종류와 성취도', () => {
     expect(out.extra.courses).toEqual({ k: { ...info, excluded: true } })
     expect(out.courses).toBe(before.courses)
     expect(reducer(out, { type: 'excludeHistory', excluded: false }).extra.courses).toEqual({ k: info })
+  })
+
+  test('기말 계산에 넣은 값은 과목을 지우면 함께 사라진다', () => {
+    const set = reducer(state, { type: 'setExamPlan', id: 'a', plan: createExamPlan() })
+    expect(set.extra.exams).toEqual({ a: createExamPlan() })
+    expect(reducer(set, { type: 'removeCourse', id: 'a' }).extra.exams).toEqual({})
   })
 
   test('내 기준을 더하고 고치고 지운다', () => {

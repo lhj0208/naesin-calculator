@@ -11,7 +11,7 @@ const data: Pick<AppData, 'courses' | 'goal' | 'extra'> = {
     makeCourse({ semester: '2-2', credits: 28 }),
   ],
   goal: { target: 3, thirdYearCredits: null },
-  extra: { goal: { until: '3-1', credits31: 25, credits32: null }, courses: {}, criteria: [] },
+  extra: { goal: { until: '3-1', credits31: 25, credits32: null }, courses: {}, criteria: [], exams: {} },
 }
 
 test('컷을 두 자료 중 더 엄격한 5등급 평균으로 바꿔 앞으로 필요한 평균을 구한다', () => {

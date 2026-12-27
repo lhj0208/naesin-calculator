@@ -6,7 +6,7 @@ import type { Item } from '../../lib/college/list'
 import { evaluateMinimum } from '../../lib/college/minimum'
 import { cutToGoal } from '../../lib/college/toGoal'
 import { subjectsText, viewItem, type TrackView } from '../../lib/college/view'
-import { formatAverage, formatDiff, formatRange } from '../../lib/format'
+import { formatAverage, formatDiff, formatRange, particle } from '../../lib/format'
 import type { AppData } from '../../lib/types'
 import type { Action } from '../../state'
 import { useMinWidth } from '../../useMinWidth'
@@ -168,18 +168,18 @@ function ToGoal({ cut70, data, onSend }: { cut70: number | null; data: AppData; 
     <section className="to-goal">
       <h3>이 컷에 맞추려면</h3>
       <p>
-        70% 컷 {formatAverage(cut70)}은 5등급제로 <b>약 {formatRange(five)}</b>이에요.
+        70% 컷 {particle(formatAverage(cut70), '은/는')} 5등급제로 <b>약 {particle(formatRange(five), '이에요/예요')}</b>.
       </p>
       <p>
         {until} 기준으로{' '}
         {result?.kind === 'ok' && (
           <>
-            {formatAverage(target)}이 되려면 남은 {remaining}학점에서 평균 <b>{formatAverage(result.value)}</b>이 필요해요.
+            {particle(formatAverage(target), '이/가')} 되려면 남은 {remaining}학점에서 평균 <b>{particle(formatAverage(result.value), '이/가')}</b> 필요해요.
           </>
         )}
         {result?.kind === 'impossible' && (
           <>
-            {formatAverage(target)}은 <b>달성 불가</b>예요. 가능한 가장 좋은 평균은 <b>{formatAverage(best)}</b>이에요.
+            {particle(formatAverage(target), '은/는')} <b>달성 불가</b>예요. 가능한 가장 좋은 평균은 <b>{particle(formatAverage(best), '이에요/예요')}</b>.
           </>
         )}
         {result?.kind === 'secured' && <>남은 학점이 모두 5등급이어도 {formatAverage(target)} 안에 들어요.</>}
@@ -187,7 +187,7 @@ function ToGoal({ cut70, data, onSend }: { cut70: number | null; data: AppData; 
       </p>
       {missing !== null && <p>{missing} 예상 학점이 빠져 있어요. 목표 탭에서 적어 주세요.</p>}
       <button type="button" onClick={() => onSend(target)}>
-        목표 평균 {formatAverage(target)}로 보내기
+        목표 평균 {particle(formatAverage(target), '로/으로')} 보내기
       </button>
       <small>전 과목 평균으로 계산해서, 반영 교과만 볼 때와 다를 수 있어요.</small>
     </section>

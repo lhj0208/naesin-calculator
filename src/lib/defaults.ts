@@ -53,7 +53,7 @@ export function createEmptyCollege(): College {
 }
 
 export function createEmptyExtra(): Extra {
-  return { goal: { until: '3-1', credits31: null, credits32: null }, courses: {}, criteria: [] }
+  return { goal: { until: '3-1', credits31: null, credits32: null }, courses: {}, criteria: [], exams: {} }
 }
 
 export function createDefaultData(): AppData {

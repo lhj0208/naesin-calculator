@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { CollegeTab } from './components/college/CollegeTab'
 import { ConfirmDialog, type Confirmation } from './components/ConfirmDialog'
 import { CourseList } from './components/CourseList'
+import { FinalPanel } from './components/FinalPanel'
 import { GoalPanel } from './components/GoalPanel'
 import { Home } from './components/Home'
 import { KakaoNotice } from './components/KakaoNotice'
@@ -245,6 +246,7 @@ export function App() {
         </div>
         <div hidden={route.tab !== 'goal'}>
           <GoalPanel data={shown} dispatch={act} />
+          <FinalPanel key={sample ? 'sample-final' : 'final'} data={shown} dispatch={act} />
           <ScenarioPanel key={sample ? 'sample' : 'mine'} data={shown} dispatch={act} />
         </div>
         <div hidden={route.tab !== 'college'}>

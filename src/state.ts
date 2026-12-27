@@ -10,6 +10,7 @@ import type {
   Criterion,
   CustomTrack,
   ExamArea,
+  ExamPlan,
   Extra,
   Goal,
   GoalPlan,
@@ -25,6 +26,7 @@ export type Action =
   | { type: 'updateCourse'; id: string; patch: Partial<Omit<Course, 'id'>> }
   | { type: 'removeCourse'; id: string }
   | { type: 'setCourseExtra'; id: string; patch: Partial<CourseExtra> }
+  | { type: 'setExamPlan'; id: string; plan: ExamPlan }
   /** 이름이 한국사로 시작하는 과목을 비교용 평균에서 한꺼번에 빼거나 넣는다 */
   | { type: 'excludeHistory'; excluded: boolean }
   /** 같은 id가 있으면 고치고 없으면 더한다 */
@@ -104,12 +106,15 @@ export function reducer(state: AppData, action: Action): AppData {
         ...state,
         courses: state.courses.filter(c => c.id !== action.id),
         scenarios: { A: without(state.scenarios.A, action.id), B: without(state.scenarios.B, action.id) },
-        extra: Object.hasOwn(state.extra.courses, action.id)
-          ? { ...state.extra, courses: without(state.extra.courses, action.id) }
+        // 지울 값이 없으면 셋째 칸을 다시 저장하지 않는다
+        extra: [state.extra.courses, state.extra.exams].some(record => Object.hasOwn(record, action.id))
+          ? { ...state.extra, courses: without(state.extra.courses, action.id), exams: without(state.extra.exams, action.id) }
           : state.extra,
       }
     case 'setCourseExtra':
       return withCourseExtra(state, action.id, action.patch)
+    case 'setExamPlan':
+      return { ...state, extra: { ...state.extra, exams: { ...state.extra.exams, [action.id]: action.plan } } }
     case 'excludeHistory':
       return state.courses
         .filter(isHistory)
