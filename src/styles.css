@@ -1618,6 +1618,25 @@ small.mine {
   color: var(--muted);
 }
 
+.to-goal {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--tint);
+  border-radius: 0.375rem;
+}
+
+.to-goal button {
+  justify-self: start;
+  margin: 0.375rem 0;
+  background: var(--sheet);
+}
+
+.to-goal small {
+  color: inherit;
+}
+
 .caution {
   color: var(--error);
 }

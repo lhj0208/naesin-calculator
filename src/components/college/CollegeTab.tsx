@@ -24,9 +24,10 @@ interface Props {
   detail: string | null
   onOpen(id: string): void
   onClose(): void
+  onGoal(): void
 }
 
-export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose }: Props) {
+export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose, onGoal }: Props) {
   const { college } = data
   const [filter, setFilter] = useState<Filter>('전체')
   const [editing, setEditing] = useState(false)
@@ -158,7 +159,7 @@ export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose }:
         </Info>
       </div>
 
-      {open && <DetailPanel item={open} data={data} dispatch={dispatch} confirm={confirm} onClose={onClose} />}
+      {open && <DetailPanel item={open} data={data} dispatch={dispatch} confirm={confirm} onClose={onClose} onGoal={onGoal} />}
     </div>
   )
 }

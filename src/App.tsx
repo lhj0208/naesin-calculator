@@ -255,6 +255,7 @@ export function App() {
             detail={route.detail}
             onOpen={id => go({ tab: 'college', detail: id })}
             onClose={closeDetail}
+            onGoal={() => go({ tab: 'goal', detail: null })}
           />
         </div>
       </main>

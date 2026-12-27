@@ -4,8 +4,9 @@ import { COMFORTABLE_MAX, SIMILAR_MAX } from '../../lib/college/criteria'
 import { admissions, type Track } from '../../lib/college/data'
 import type { Item } from '../../lib/college/list'
 import { evaluateMinimum } from '../../lib/college/minimum'
+import { cutToGoal } from '../../lib/college/toGoal'
 import { subjectsText, viewItem, type TrackView } from '../../lib/college/view'
-import { formatAverage, formatDiff } from '../../lib/format'
+import { formatAverage, formatDiff, formatRange } from '../../lib/format'
 import type { AppData } from '../../lib/types'
 import type { Action } from '../../state'
 import { useMinWidth } from '../../useMinWidth'
@@ -20,10 +21,12 @@ interface Props {
   dispatch: Dispatch<Action>
   confirm(confirmation: Confirmation): void
   onClose(): void
+  /** 목표 탭을 연다 */
+  onGoal(): void
 }
 
 /** 노트북에서는 목록 옆에, 핸드폰에서는 목록을 덮고 아래에서 열린다 */
-export function DetailPanel({ item, data, dispatch, confirm, onClose }: Props) {
+export function DetailPanel({ item, data, dispatch, confirm, onClose, onGoal }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const isWide = useMinWidth(48)
@@ -87,6 +90,16 @@ export function DetailPanel({ item, data, dispatch, confirm, onClose }: Props) {
           <Badge label={view.verdict} />
         </p>
         <Why view={view} isWholeAverage={item.kind === 'custom' || !item.track.subjects?.groups} />
+        {item.type === '교과' && (
+          <ToGoal
+            cut70={view.cut70}
+            data={data}
+            onSend={target => {
+              dispatch({ type: 'setGoal', patch: { target } })
+              onGoal()
+            }}
+          />
+        )}
         {item.kind === 'track' ? (
           <>
             {item.track.subjects?.computable === false && <p className="caution">내 환산값의 과목이 실제 반영 방식과 달라요</p>}
@@ -142,6 +155,42 @@ function Why({ view, isWholeAverage }: { view: TrackView; isWholeAverage: boolea
         <p key={line}>{line}</p>
       ))}
     </div>
+  )
+}
+
+function ToGoal({ cut70, data, onSend }: { cut70: number | null; data: AppData; onSend(target: number): void }) {
+  const goal = cutToGoal(cut70, data)
+  if (goal === null) return null
+  const { five, target, solved } = goal
+  const { result, remaining, best, missing } = solved
+  const until = data.extra.goal.until === '3-1' ? '수시(3-1까지)' : '3-2까지'
+  return (
+    <section className="to-goal">
+      <h3>이 컷에 맞추려면</h3>
+      <p>
+        70% 컷 {formatAverage(cut70)}은 5등급제로 <b>약 {formatRange(five)}</b>이에요.
+      </p>
+      <p>
+        {until} 기준으로{' '}
+        {result?.kind === 'ok' && (
+          <>
+            {formatAverage(target)}이 되려면 남은 {remaining}학점에서 평균 <b>{formatAverage(result.value)}</b>이 필요해요.
+          </>
+        )}
+        {result?.kind === 'impossible' && (
+          <>
+            {formatAverage(target)}은 <b>달성 불가</b>예요. 가능한 가장 좋은 평균은 <b>{formatAverage(best)}</b>이에요.
+          </>
+        )}
+        {result?.kind === 'secured' && <>남은 학점이 모두 5등급이어도 {formatAverage(target)} 안에 들어요.</>}
+        {result?.kind === 'noRemaining' && '남은 학점이 없어요.'}
+      </p>
+      {missing !== null && <p>{missing} 예상 학점이 빠져 있어요. 목표 탭에서 적어 주세요.</p>}
+      <button type="button" onClick={() => onSend(target)}>
+        목표 평균 {formatAverage(target)}로 보내기
+      </button>
+      <small>전 과목 평균으로 계산해서, 반영 교과만 볼 때와 다를 수 있어요.</small>
+    </section>
   )
 }
 
