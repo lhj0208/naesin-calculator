@@ -1,23 +1,26 @@
 import { describe, expect, test } from 'vitest'
-import { createDefaultData, createEmptyCollege } from './defaults'
+import { createDefaultData, createEmptyCollege, createEmptyExtra } from './defaults'
 import {
   clearOwnKeys,
   COLLEGE_KEY,
   DATA_KEY,
+  EXTRA_KEY,
   loadData,
   parseCollege,
   parseCut,
   parseData,
+  parseExtra,
   parseGrades,
   parseInteger,
   parseTarget,
-  saveBoth,
+  saveAll,
+  saveCells,
   saveCollege,
   saveGrades,
 } from './storage'
 import { makeCourse } from './testCourse'
 import { makeStorage } from './testStorage'
-import type { AppData, College } from './types'
+import type { AppData, College, Extra } from './types'
 
 const college: College = {
   list: [
@@ -32,6 +35,8 @@ const college: College = {
   starred: ['c1', 'yonsei-1'],
 }
 
+const extra: Extra = { goal: { until: '3-2', credits31: 25, credits32: 0 } }
+
 const data: AppData = {
   version: 2,
   courses: [
@@ -42,11 +47,14 @@ const data: AppData = {
   scenarios: { A: { a: 1 }, B: {} },
   goal: { target: 1.5, thirdYearCredits: 56 },
   college,
+  extra,
 }
 
 /** 공개된 버전이 저장하던 모양 */
-const { college: _, ...rest } = data
+const { college: _, extra: _extra, ...rest } = data
 const v1 = { ...rest, version: 1 }
+/** 버전 1에서 읽은 데이터. 새 값은 모두 비어 있다 */
+const fromV1 = { ...data, college: createEmptyCollege(), extra: createEmptyExtra() }
 
 /** setItem이 n번째 호출부터 실패하는 저장소. 되돌리기는 성공하도록 한 번만 실패한다 */
 function failingOnce(s: Storage, nth: number): Storage {
@@ -65,8 +73,8 @@ function failingOnce(s: Storage, nth: number): Storage {
 describe('읽기와 쓰기', () => {
   test('저장한 뒤 읽으면 같은 데이터다', () => {
     const s = makeStorage()
-    expect(saveBoth(s, data)).toBe(true)
-    expect(loadData(s)).toEqual({ kind: 'ok', data, split: true, collegeCorrupt: null })
+    expect(saveAll(s, data)).toBe(true)
+    expect(loadData(s)).toEqual({ kind: 'ok', data, split: true, collegeCorrupt: null, extraCorrupt: null })
     expect(parseData(JSON.stringify(createDefaultData()))).toEqual({ ok: true, data: createDefaultData() })
   })
 
@@ -87,7 +95,7 @@ describe('읽기와 쓰기', () => {
     expect(loadData({ ...makeStorage(), getItem: blocked })).toEqual({ kind: 'unavailable' })
     expect(saveGrades({ ...makeStorage(), setItem: blocked }, data)).toBe(false)
     expect(saveCollege({ ...makeStorage(), setItem: blocked }, college)).toBe(false)
-    expect(saveBoth({ ...makeStorage(), setItem: blocked }, data)).toBe(false)
+    expect(saveAll({ ...makeStorage(), setItem: blocked }, data)).toBe(false)
   })
 })
 
@@ -117,7 +125,7 @@ describe('검증', () => {
   })
 
   test('모르는 항목은 버린다', () => {
-    const text = JSON.stringify({ ...data, extra: 1, goal: { ...data.goal, extra: 2 } })
+    const text = JSON.stringify({ ...data, unknown: 1, goal: { ...data.goal, unknown: 2 } })
     expect(parseData(text)).toEqual({ ok: true, data })
   })
 })
@@ -143,12 +151,12 @@ test('목표 평균 입력 해석', () => {
 
 describe('버전 1 이전', () => {
   test('성적, 예측, 목표를 그대로 두고 빈 대학 정보를 붙인다', () => {
-    expect(parseData(JSON.stringify(v1))).toEqual({ ok: true, data: { ...data, college: createEmptyCollege() } })
+    expect(parseData(JSON.stringify(v1))).toEqual({ ok: true, data: fromV1 })
   })
 
   test('읽기만으로는 저장된 글자를 바꾸지 않는다', () => {
     const s = makeStorage({ [DATA_KEY]: JSON.stringify(v1) })
-    expect(loadData(s)).toEqual({ kind: 'ok', data: { ...data, college: createEmptyCollege() }, split: true, collegeCorrupt: null })
+    expect(loadData(s)).toEqual({ kind: 'ok', data: fromV1, split: true, collegeCorrupt: null, extraCorrupt: null })
     expect(s.getItem(DATA_KEY)).toBe(JSON.stringify(v1))
   })
 
@@ -207,40 +215,41 @@ describe('두 칸 저장', () => {
   test('성적 칸 없이 대학 칸만 있어도 대학 정보를 살린다', () => {
     const s = makeStorage()
     saveCollege(s, college)
-    expect(loadData(s)).toEqual({ kind: 'ok', data: { ...createDefaultData(), college }, split: true, collegeCorrupt: null })
+    expect(loadData(s)).toEqual({ kind: 'ok', data: { ...createDefaultData(), college }, split: true, collegeCorrupt: null, extraCorrupt: null })
   })
 
   test('대학 칸만 깨졌으면 성적은 읽고 이유를 알린다', () => {
     const s = makeStorage({ [DATA_KEY]: JSON.stringify(v1), [COLLEGE_KEY]: '{' })
     expect(loadData(s)).toEqual({
       kind: 'ok',
-      data: { ...data, college: createEmptyCollege() },
+      data: fromV1,
       split: true,
       collegeCorrupt: expect.stringMatching(/[가-힣]/),
+      extraCorrupt: null,
     })
     expect(s.getItem(COLLEGE_KEY)).toBe('{')
   })
 
   test('한 칸에 든 버전 2를 읽고, 두 칸으로 옮기면 같은 데이터다', () => {
     const s = makeStorage({ [DATA_KEY]: JSON.stringify(data) })
-    expect(loadData(s)).toEqual({ kind: 'ok', data, split: false, collegeCorrupt: null })
+    expect(loadData(s)).toEqual({ kind: 'ok', data, split: false, collegeCorrupt: null, extraCorrupt: null })
     expect(s.getItem(DATA_KEY)).toBe(JSON.stringify(data))
-    expect(saveBoth(s, data)).toBe(true)
-    expect(loadData(s)).toEqual({ kind: 'ok', data, split: true, collegeCorrupt: null })
+    expect(saveAll(s, data)).toBe(true)
+    expect(loadData(s)).toEqual({ kind: 'ok', data, split: true, collegeCorrupt: null, extraCorrupt: null })
     expect(JSON.parse(s.getItem(DATA_KEY)!)).toEqual(v1)
   })
 
-  test.each([1, 2])('%i번째 쓰기에서 실패하면 두 칸이 모두 그대로다', nth => {
+  test.each([1, 2, 3])('%i번째 쓰기에서 실패하면 세 칸이 모두 그대로다', nth => {
     const oneCell = makeStorage({ [DATA_KEY]: JSON.stringify(data) })
-    expect(saveBoth(failingOnce(oneCell, nth), data)).toBe(false)
+    expect(saveAll(failingOnce(oneCell, nth), data)).toBe(false)
     expect(oneCell.getItem(DATA_KEY)).toBe(JSON.stringify(data))
-    expect(oneCell.getItem(COLLEGE_KEY)).toBeNull()
+    expect([oneCell.getItem(COLLEGE_KEY), oneCell.getItem(EXTRA_KEY)]).toEqual([null, null])
 
     const twoCells = makeStorage()
-    saveBoth(twoCells, data)
-    const before = [twoCells.getItem(DATA_KEY), twoCells.getItem(COLLEGE_KEY)]
-    expect(saveBoth(failingOnce(twoCells, nth), createDefaultData())).toBe(false)
-    expect([twoCells.getItem(DATA_KEY), twoCells.getItem(COLLEGE_KEY)]).toEqual(before)
+    saveAll(twoCells, data)
+    const before = [DATA_KEY, COLLEGE_KEY, EXTRA_KEY].map(k => twoCells.getItem(k))
+    expect(saveAll(failingOnce(twoCells, nth), createDefaultData())).toBe(false)
+    expect([DATA_KEY, COLLEGE_KEY, EXTRA_KEY].map(k => twoCells.getItem(k))).toEqual(before)
   })
 })
 
@@ -254,5 +263,54 @@ describe('환산 기준과 관심 전형 이전', () => {
   ])('%s', (_name, saved, expected) => {
     expect(parseData(JSON.stringify({ ...data, college: saved }))).toMatchObject({ ok: true, data: { college: expected } })
     expect(parseCollege(JSON.stringify({ version: 1, ...saved }))).toMatchObject({ ok: true, college: expected })
+  })
+})
+
+describe('셋째 칸', () => {
+  test('새 값은 따로 저장하고 성적 칸은 버전 1 모양 그대로다', () => {
+    const s = makeStorage()
+    saveAll(s, data)
+    expect(JSON.parse(s.getItem(DATA_KEY)!)).toEqual(v1)
+    expect(JSON.parse(s.getItem(EXTRA_KEY)!)).toEqual({ version: 1, ...extra })
+    expect(parseExtra(s.getItem(EXTRA_KEY)!)).toEqual({ ok: true, extra })
+  })
+
+  test('칸이 없으면 비어 있다', () => {
+    const s = makeStorage({ [DATA_KEY]: JSON.stringify(v1) })
+    expect(loadData(s)).toMatchObject({ kind: 'ok', data: { extra: createEmptyExtra() }, extraCorrupt: null })
+  })
+
+  test('이 칸만 깨졌으면 성적과 대학 정보는 읽고 이유를 알린다', () => {
+    const s = makeStorage()
+    saveAll(s, data)
+    s.setItem(EXTRA_KEY, '{')
+    expect(loadData(s)).toEqual({
+      kind: 'ok',
+      data: { ...data, extra: createEmptyExtra() },
+      split: true,
+      collegeCorrupt: null,
+      extraCorrupt: expect.stringMatching(/[가-힣]/),
+    })
+  })
+
+  test('고른 칸만 쓴다', () => {
+    const s = makeStorage()
+    expect(saveCells(s, data, ['extra'])).toBe(true)
+    expect([s.getItem(DATA_KEY), s.getItem(COLLEGE_KEY)]).toEqual([null, null])
+  })
+
+  test('백업 파일에 함께 들어가고, 이 값이 없는 예전 백업도 읽는다', () => {
+    expect(parseData(JSON.stringify(data))).toEqual({ ok: true, data })
+    const { extra: _old, ...old } = data
+    expect(parseData(JSON.stringify(old))).toEqual({ ok: true, data: { ...data, extra: createEmptyExtra() } })
+  })
+
+  test.each([
+    ['모르는 기준', { until: '4-1', credits31: null, credits32: null }],
+    ['음수 학점', { until: '3-1', credits31: -1, credits32: null }],
+    ['소수 학점', { until: '3-1', credits31: null, credits32: 1.5 }],
+    ['목표 기준이 없음', undefined],
+  ])('거절: %s', (_name, goal) => {
+    expect(parseExtra(JSON.stringify({ version: 1, goal }))).toEqual({ ok: false, reason: expect.stringMatching(/[가-힣]/) })
   })
 })

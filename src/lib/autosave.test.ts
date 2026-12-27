@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { reducer, type Action } from '../state'
 import { createAutosave } from './autosave'
-import { createDefaultData } from './defaults'
-import { COLLEGE_KEY, DATA_KEY, loadData, saveBoth } from './storage'
+import { createDefaultData, createEmptyExtra } from './defaults'
+import { COLLEGE_KEY, DATA_KEY, EXTRA_KEY, loadData, saveAll } from './storage'
 import { makeStorage } from './testStorage'
 import type { AppData } from './types'
 
@@ -66,6 +66,10 @@ function browser(start: Record<string, string> = {}) {
           const received = autosave.receiveCollege(value)
           if (received) tab.data = reducer(tab.data, { type: 'setCollege', college: received })
         }
+        if (key === EXTRA_KEY) {
+          const received = autosave.receiveExtra(value)
+          if (received) tab.data = reducer(tab.data, { type: 'setExtra', extra: received })
+        }
         autosave.save(tab.data)
       },
       close: () => void tabs.delete(tab),
@@ -81,12 +85,12 @@ function browser(start: Record<string, string> = {}) {
 
   /** 공개된 버전의 탭: 성적 칸의 버전 1만 읽고, 고치면 자기 성적 전체를 버전 1로 쓴다 */
   const openOld = () => {
-    type V1 = Omit<AppData, 'version' | 'college'> & { version: number }
+    type V1 = Omit<AppData, 'version' | 'college' | 'extra'> & { version: number }
     const parse = (text: string | null): V1 | null => {
       const v = text === null ? null : (JSON.parse(text) as V1)
       return v?.version === 1 ? v : null
     }
-    const { college: _, ...rest } = initial
+    const { college: _, extra: _extra, ...rest } = initial
     const tab = {
       data: parse(shared.getItem(DATA_KEY)) ?? { ...rest, version: 1 },
       edit(i: number, grade: 1 | 2 | 3 | 4 | 5) {
@@ -96,6 +100,7 @@ function browser(start: Record<string, string> = {}) {
       reset() {
         storage.removeItem(DATA_KEY)
         storage.removeItem(COLLEGE_KEY)
+        storage.removeItem(EXTRA_KEY)
         tab.data = { ...rest, version: 1 }
         storage.setItem(DATA_KEY, JSON.stringify(tab.data))
       },
@@ -128,14 +133,14 @@ describe('새 탭끼리', () => {
     expect(list(one.data)).toEqual(['ajou'])
   })
 
-  test('불러오기는 두 칸을 모두 바꾸고 다른 탭도 그 값을 받는다', () => {
+  test('불러오기는 세 칸을 모두 바꾸고 다른 탭도 그 값을 받는다', () => {
     const { shared, writes, openNew } = browser()
     const [one, two] = [openNew('one'), openNew('two')]
     const backup = reducer(reducer(createDefaultData(), gradeOf(0, 5)), ajou)
     expect(one.importAll(backup)).toBe(true)
     expect(two.data).toEqual(backup)
     expect(read(shared)).toEqual(backup)
-    expect(writes).toHaveLength(2)
+    expect(writes).toHaveLength(3)
   })
 })
 
@@ -182,16 +187,58 @@ describe('공개된 버전의 탭과 함께', () => {
   })
 })
 
+describe('셋째 칸', () => {
+  const plan: Action = { type: 'setGoalPlan', patch: { credits31: 25 } }
+
+  test('옛 탭이 성적을 고쳐도 새 값이 남는다', () => {
+    const { writes, openNew, openOld } = browser()
+    const old = openOld()
+    const tab = openNew('new')
+    tab.edit(gradeOf(0, 1))
+    writes.length = 0
+    tab.edit(plan)
+    expect(writes).toEqual([['new', EXTRA_KEY]])
+    tab.close()
+    old.edit(1, 2)
+    const again = openNew('again')
+    expect(again.data.extra.goal.credits31).toBe(25)
+    expect(grades(again.data)).toEqual([1, 2, null, null])
+  })
+
+  test('다른 새 탭이 받고, 옛 탭이 초기화하면 비운다', () => {
+    const { openNew, openOld } = browser()
+    const old = openOld()
+    const [one, two] = [openNew('one'), openNew('two')]
+    one.edit(plan)
+    expect(two.data).toEqual(one.data)
+    old.reset()
+    expect(two.data.extra).toEqual(createEmptyExtra())
+  })
+
+  test('깨진 칸은 불러오기 전까지 덮어쓰지 않고, 성적과 대학 정보는 저장한다', () => {
+    const s = makeStorage({ [EXTRA_KEY]: '{' })
+    const autosave = createAutosave(s, initial, { holdExtra: true })
+    const edited = [gradeOf(0, 1), ajou, plan].reduce(reducer, initial)
+    expect(autosave.save(edited)).toBe('saved')
+    expect(s.getItem(EXTRA_KEY)).toBe('{')
+    expect(read(s).college).toEqual(edited.college)
+    expect(grades(read(s))).toEqual([1, null, null, null])
+    expect(autosave.receiveExtra('{')).toBeNull()
+    expect(autosave.saveAll(edited)).toBe(true)
+    expect(read(s)).toEqual(edited)
+  })
+})
+
 describe('한 칸에 저장된 버전 2 옮기기', () => {
   const oneCell = reducer(reducer(initial, ajou), gradeOf(0, 1))
   const text = JSON.stringify(oneCell)
 
-  test('열면 두 칸으로 옮기고 잃는 것이 없다', () => {
+  test('열면 세 칸으로 옮기고 잃는 것이 없다', () => {
     const { shared, writes, openNew } = browser({ [DATA_KEY]: text })
     const tab = openNew('new')
     expect(tab.data).toEqual(oneCell)
-    expect(writes).toEqual([['new', COLLEGE_KEY], ['new', DATA_KEY]])
-    expect(loadData(shared)).toEqual({ kind: 'ok', data: oneCell, split: true, collegeCorrupt: null })
+    expect(writes).toEqual([['new', COLLEGE_KEY], ['new', EXTRA_KEY], ['new', DATA_KEY]])
+    expect(loadData(shared)).toEqual({ kind: 'ok', data: oneCell, split: true, collegeCorrupt: null, extraCorrupt: null })
   })
 
   test('옮기다 실패하면 원래 데이터를 남기고, 성적만 고쳐도 두 칸을 함께 다시 쓴다', () => {
@@ -225,7 +272,7 @@ describe('저장과 받기', () => {
     const autosave = createAutosave(s, initial)
     const send = (target: number) => {
       const other = makeStorage()
-      saveBoth(other, reducer(reducer(initial, { type: 'setGoal', patch: { target } }), ajou))
+      saveAll(other, reducer(reducer(initial, { type: 'setGoal', patch: { target } }), ajou))
       const g = autosave.receiveGrades(other.getItem(DATA_KEY)!)!
       const college = autosave.receiveCollege(other.getItem(COLLEGE_KEY)!)!
       return reducer(reducer(initial, { type: 'replaceGrades', grades: g }), { type: 'setCollege', college })
@@ -277,7 +324,7 @@ describe('저장과 받기', () => {
 test('성적 칸만 깨졌을 때 다른 탭이 성적을 저장해도 대학 칸은 그대로다', () => {
   const mine = [ajou, { type: 'toggleStar', id: 'sogang-1' } as Action].reduce(reducer, initial)
   const s = makeStorage()
-  saveBoth(s, mine)
+  saveAll(s, mine)
   s.setItem(DATA_KEY, '{깨짐')
   const before = s.getItem(COLLEGE_KEY)
 

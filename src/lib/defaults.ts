@@ -1,4 +1,4 @@
-import type { AppData, College, Course, SemesterId, SubjectGroup } from './types'
+import type { AppData, College, Course, Extra, SemesterId, SubjectGroup } from './types'
 
 type Row = [name: string, group: SubjectGroup, credits: number, grade?: 'none']
 
@@ -52,6 +52,10 @@ export function createEmptyCollege(): College {
   }
 }
 
+export function createEmptyExtra(): Extra {
+  return { goal: { until: '3-1', credits31: null, credits32: null } }
+}
+
 export function createDefaultData(): AppData {
   const courses = Object.entries(ROWS).flatMap(([semester, rows]) =>
     rows.map(([name, group, credits, grade], i): Course => ({
@@ -72,5 +76,6 @@ export function createDefaultData(): AppData {
     scenarios: { A: {}, B: {} },
     goal: { target: null, thirdYearCredits: null },
     college: createEmptyCollege(),
+    extra: createEmptyExtra(),
   }
 }

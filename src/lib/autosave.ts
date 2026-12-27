@@ -1,57 +1,50 @@
-import { createEmptyCollege } from './defaults'
-import { parseCollege, parseGrades, saveBoth, saveCollege, saveGrades } from './storage'
-import type { AppData, College, Grades } from './types'
+import { createEmptyCollege, createEmptyExtra } from './defaults'
+import { parseCollege, parseExtra, parseGrades, saveAll as writeAll, saveCells, type Cell } from './storage'
+import type { AppData, College, Extra, Grades } from './types'
 
 /**
- * 이 탭에서 바뀐 칸만 저장한다. synced는 저장소와 이미 같은 데이터다. null이면 두 칸을 함께 써야 한다.
+ * 이 탭에서 바뀐 칸만 저장한다. synced는 저장소와 이미 같은 데이터다. null이면 모든 칸을 함께 써야 한다.
  *
  * 저장했거나 받은 객체를 모두 기억한다. 마지막 하나만 기억하면, 변경 두 개가 잇달아 왔을 때 늦게 그려진
  * 먼저 온 값을 이 탭의 변경으로 착각해 다른 탭의 새 성적을 옛 값으로 덮어쓴다.
  *
- * holdCollege는 대학 칸을 읽지 못했을 때 쓴다. saveAll이 성공할 때까지 그 칸을 덮어쓰지 않는다.
+ * holdCollege와 holdExtra는 그 칸을 읽지 못했을 때 쓴다. saveAll이 성공할 때까지 그 칸을 덮어쓰지 않는다.
  */
-export function createAutosave(s: Storage, synced: AppData | null, { holdCollege = false } = {}) {
+export function createAutosave(s: Storage, synced: AppData | null, { holdCollege = false, holdExtra = false } = {}) {
   const known = new WeakSet<object>()
-  const knowGrades = ({ courses, scenarios, goal }: Grades) => void known.add(courses).add(scenarios).add(goal)
-  const knowsGrades = ({ courses, scenarios, goal }: Grades) => [courses, scenarios, goal].every(part => known.has(part))
-  if (synced) {
-    knowGrades(synced)
-    known.add(synced.college)
-  }
-
-  const saveAll = (data: AppData): boolean => {
-    if (!saveBoth(s, data)) return false
-    knowGrades(data)
-    known.add(data.college)
-    holdCollege = false
-    return true
-  }
+  const partsOf = (data: AppData, cell: Cell): object[] =>
+    cell === 'grades' ? [data.courses, data.scenarios, data.goal] : [cell === 'college' ? data.college : data.extra]
+  const know = (parts: object[]) => parts.forEach(part => known.add(part))
+  const cells: Cell[] = ['college', 'extra', 'grades']
+  if (synced) for (const cell of cells) know(partsOf(synced, cell))
 
   return {
     save(data: AppData): 'skipped' | 'saved' | 'failed' {
-      const gradesChanged = !knowsGrades(data)
-      const collegeChanged = !holdCollege && !known.has(data.college)
-      if (gradesChanged && collegeChanged) return saveAll(data) ? 'saved' : 'failed'
-      if (gradesChanged) {
-        if (!saveGrades(s, data)) return 'failed'
-        knowGrades(data)
-        return 'saved'
-      }
-      if (collegeChanged) {
-        if (!saveCollege(s, data.college)) return 'failed'
-        known.add(data.college)
-        return 'saved'
-      }
-      return 'skipped'
+      const changed = cells.filter(
+        cell =>
+          !(cell === 'college' && holdCollege) &&
+          !(cell === 'extra' && holdExtra) &&
+          !partsOf(data, cell).every(part => known.has(part)),
+      )
+      if (changed.length === 0) return 'skipped'
+      if (!saveCells(s, data, changed)) return 'failed'
+      for (const cell of changed) know(partsOf(data, cell))
+      return 'saved'
     },
 
-    /** 두 칸을 모두 쓴다. false면 두 칸이 모두 그대로다. 불러오기와 초기화가 쓴다 */
-    saveAll,
+    /** 모든 칸을 쓴다. false면 모든 칸이 그대로다. 불러오기와 초기화가 쓴다 */
+    saveAll(data: AppData): boolean {
+      if (!writeAll(s, data)) return false
+      for (const cell of cells) know(partsOf(data, cell))
+      holdCollege = false
+      holdExtra = false
+      return true
+    },
 
     /** 다른 탭이 저장한 성적. 돌려준 값은 save에 넘겨도 저장하지 않는다 */
     receiveGrades(text: string): Grades | null {
       const grades = parseGrades(text)
-      if (grades) knowGrades(grades)
+      if (grades) know([grades.courses, grades.scenarios, grades.goal])
       return grades
     },
 
@@ -62,6 +55,15 @@ export function createAutosave(s: Storage, synced: AppData | null, { holdCollege
       known.add(parsed.college)
       holdCollege = false
       return parsed.college
+    },
+
+    /** 다른 탭이 저장한 셋째 칸. null의 뜻은 receiveCollege와 같다 */
+    receiveExtra(text: string | null): Extra | null {
+      const parsed = text === null ? { ok: true as const, extra: createEmptyExtra() } : parseExtra(text)
+      if (!parsed.ok) return null
+      known.add(parsed.extra)
+      holdExtra = false
+      return parsed.extra
     },
   }
 }

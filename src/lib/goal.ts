@@ -1,5 +1,5 @@
 import { totals } from './average'
-import type { Course, Goal } from './types'
+import type { Course, Goal, GoalPlan, SemesterId } from './types'
 
 const EPSILON = 1e-9
 
@@ -12,18 +12,20 @@ export function earlyRemaining(courses: Course[]): number {
   return ungradedCredits(courses.filter(c => !isThirdYear(c)))
 }
 
-/** expected는 3학년 전체 예상 학점(등급 없는 과목 제외). missing이면 3학년이 빠진 계산이다 */
-export function thirdYearRemaining(courses: Course[], expected: number | null): { credits: number; missing: boolean } {
-  const third = courses.filter(isThirdYear)
-  const graded = totals(third).credits
-  const listed = graded + ungradedCredits(third)
+/** 학기 전체의 예상 학점(등급 없는 과목 제외)에서 이미 등급을 넣은 학점을 뺀다. 표에 있는 학점이 더 많으면 표를 따른다 */
+function remainingOf(courses: Course[], expected: number | null): { credits: number; missing: boolean } {
+  const graded = totals(courses).credits
+  const listed = graded + ungradedCredits(courses)
   return {
     credits: Math.max(expected ?? 0, listed) - graded,
     missing: expected === null && listed === 0,
   }
 }
 
-type Required = { kind: 'noRemaining' } | { kind: 'impossible' | 'secured' | 'ok'; value: number }
+/** expected는 3학년 전체 예상 학점. missing이면 3학년이 빠진 계산이다 */
+export const thirdYearRemaining = (courses: Course[], expected: number | null) => remainingOf(courses.filter(isThirdYear), expected)
+
+export type Required = { kind: 'noRemaining' } | { kind: 'impossible' | 'secured' | 'ok'; value: number }
 
 /** 목표 평균을 맞추려면 남은 학점에서 받아야 하는 평균 */
 export function requiredAverage(input: { credits: number; points: number; remaining: number; target: number }): Required {
@@ -35,19 +37,42 @@ export function requiredAverage(input: { credits: number; points: number; remain
   return { kind: 'ok', value }
 }
 
-export function solveGoal(
-  courses: Course[],
-  goal: Goal,
-): { early: number; third: number; thirdMissing: boolean; result: Required | null } {
+export interface Solved {
+  early: number
+  s31: number
+  s32: number
+  /** 계산에 쓴 남은 학점의 합 */
+  remaining: number
+  /** 예전에 적은 3학년 전체 학점을 썼으면 그 값 */
+  wholeYear: number | null
+  /** 과목도 예상 학점도 없어 계산에서 빠진 마지막 학기 */
+  missing: GoalPlan['until'] | null
+  /** 남은 학점이 모두 1등급일 때의 평균 */
+  best: number | null
+  result: Required | null
+}
+
+export function solveGoal(courses: Course[], goal: Goal, plan: GoalPlan): Solved {
+  const inSemester = (s: SemesterId) => courses.filter(c => c.semester === s)
+  const isFull = plan.until === '3-2'
   const early = earlyRemaining(courses)
-  const third = thirdYearRemaining(courses, goal.thirdYearCredits)
+  const s31 = remainingOf(inSemester('3-1'), plan.credits31)
+  const s32 = remainingOf(inSemester('3-2'), plan.credits32)
+  const isOldValue = isFull && plan.credits31 === null && plan.credits32 === null && goal.thirdYearCredits !== null
+  const third = isOldValue ? thirdYearRemaining(courses, goal.thirdYearCredits).credits : s31.credits + (isFull ? s32.credits : 0)
+  const remaining = early + third
+
+  const { credits, points } = totals(isFull ? courses : courses.filter(c => c.semester !== '3-2'))
+  const all = credits + remaining
+  const isMissing = !isOldValue && (isFull ? s32.missing : s31.missing)
   return {
     early,
-    third: third.credits,
-    thirdMissing: third.missing,
-    result:
-      goal.target === null
-        ? null
-        : requiredAverage({ ...totals(courses), remaining: early + third.credits, target: goal.target }),
+    s31: s31.credits,
+    s32: isFull ? s32.credits : 0,
+    remaining,
+    wholeYear: isOldValue ? goal.thirdYearCredits : null,
+    missing: isMissing ? plan.until : null,
+    best: all === 0 ? null : (points + remaining) / all,
+    result: goal.target === null ? null : requiredAverage({ credits, points, remaining, target: goal.target }),
   }
 }

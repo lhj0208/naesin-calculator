@@ -10,7 +10,7 @@ import { Summary } from './components/Summary'
 import { TopBar } from './components/TopBar'
 import { createAutosave } from './lib/autosave'
 import { createDefaultData } from './lib/defaults'
-import { clearOwnKeys, COLLEGE_KEY, DATA_KEY, loadData } from './lib/storage'
+import { clearOwnKeys, COLLEGE_KEY, DATA_KEY, EXTRA_KEY, loadData } from './lib/storage'
 import type { AppData } from './lib/types'
 import { reducer } from './state'
 import { useTheme } from './theme'
@@ -23,46 +23,56 @@ interface Boot {
   corrupt: string | null
   /** 대학 칸만 읽지 못한 이유. 성적은 저장하고 대학 칸은 그대로 둔다 */
   collegeCorrupt: string | null
+  /** 셋째 칸만 읽지 못한 이유 */
+  extraCorrupt: string | null
 }
 
 function boot(): Boot {
   const fallback = createDefaultData()
+  const clean = { corrupt: null, collegeCorrupt: null, extraCorrupt: null }
   let storage: Storage
   try {
     storage = window.localStorage
   } catch {
-    return { data: fallback, autosave: null, corrupt: null, collegeCorrupt: null }
+    return { data: fallback, autosave: null, ...clean }
   }
   const loaded = loadData(storage)
+  const holds = (l: { collegeCorrupt: string | null; extraCorrupt: string | null }) => ({
+    holdCollege: l.collegeCorrupt !== null,
+    holdExtra: l.extraCorrupt !== null,
+  })
   switch (loaded.kind) {
     case 'ok':
       return {
         data: loaded.data,
-        // 한 칸에 든 버전 2는 아직 저장하지 않은 것으로 보고, 첫 자동 저장이 두 칸으로 옮긴다
-        autosave: createAutosave(storage, loaded.split ? loaded.data : null, { holdCollege: loaded.collegeCorrupt !== null }),
+        // 한 칸에 든 버전 2는 아직 저장하지 않은 것으로 보고, 첫 자동 저장이 칸을 나눠 옮긴다
+        autosave: createAutosave(storage, loaded.split ? loaded.data : null, holds(loaded)),
         corrupt: null,
         collegeCorrupt: loaded.collegeCorrupt,
+        extraCorrupt: loaded.extraCorrupt,
       }
     case 'empty':
-      return { data: fallback, autosave: createAutosave(storage, fallback), corrupt: null, collegeCorrupt: null }
+      return { data: fallback, autosave: createAutosave(storage, fallback), ...clean }
     case 'corrupt':
       return {
         data: loaded.data,
         // 다른 탭의 성적을 받아 저장이 다시 시작돼도 멀쩡한 대학 칸을 덮어쓰지 않게, 읽은 값을 이미 저장된 것으로 본다
-        autosave: createAutosave(storage, loaded.data, { holdCollege: loaded.collegeCorrupt !== null }),
+        autosave: createAutosave(storage, loaded.data, holds(loaded)),
         corrupt: loaded.reason,
         collegeCorrupt: loaded.collegeCorrupt,
+        extraCorrupt: loaded.extraCorrupt,
       }
     case 'unavailable':
-      return { data: fallback, autosave: null, corrupt: null, collegeCorrupt: null }
+      return { data: fallback, autosave: null, ...clean }
   }
 }
 
 export function App() {
-  const [{ data: initial, autosave, corrupt, collegeCorrupt }] = useState(boot)
+  const [{ data: initial, autosave, corrupt, collegeCorrupt, extraCorrupt }] = useState(boot)
   const [data, dispatch] = useReducer(reducer, initial)
   const [corruptReason, setCorruptReason] = useState(corrupt)
   const [collegeReason, setCollegeReason] = useState(collegeCorrupt)
+  const [extraReason, setExtraReason] = useState(extraCorrupt)
   /** lost는 저장하지 못한 입력이 다른 탭에서 받은 값으로 바뀐 상태 */
   const [saveState, setSaveState] = useState<'ok' | 'failed' | 'lost'>(autosave === null ? 'failed' : 'ok')
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
@@ -95,6 +105,11 @@ export function App() {
         if (!college) return
         dispatch({ type: 'setCollege', college })
         setCollegeReason(null)
+      } else if (e.key === EXTRA_KEY) {
+        const extra = autosave?.receiveExtra(e.newValue)
+        if (!extra) return
+        dispatch({ type: 'setExtra', extra })
+        setExtraReason(null)
       } else return
       setSaveState(state => (state === 'failed' ? 'lost' : state))
     }
@@ -106,9 +121,10 @@ export function App() {
     dispatch({ type: 'replace', data: next })
     setCorruptReason(null)
     setCollegeReason(null)
+    setExtraReason(null)
   }
 
-  /** 두 칸이 모두 저장된 뒤에만 화면을 바꾼다. 저장소를 아예 쓸 수 없으면 이번 화면에서만 바꾼다 */
+  /** 모든 칸이 저장된 뒤에만 화면을 바꾼다. 저장소를 아예 쓸 수 없으면 이번 화면에서만 바꾼다 */
   const importData = (next: AppData): boolean => {
     if (autosave && !autosave.saveAll(next)) return false
     replaceAll(next)
@@ -140,6 +156,12 @@ export function App() {
           <p className="notice" role="alert">
             저장된 대학 정보를 읽을 수 없어요. {collegeReason} 원래 값을 지우지 않으려고 대학 정보만 저장을 멈췄어요. 성적은 그대로
             저장돼요. 설정에서 초기화하거나 백업 파일을 불러오면 다시 저장해요.
+          </p>
+        )}
+        {extraReason !== null && (
+          <p className="notice" role="alert">
+            저장된 목표 기준을 읽을 수 없어요. {extraReason} 원래 값을 지우지 않으려고 이 정보만 저장을 멈췄어요. 성적은 그대로 저장돼요.
+            설정에서 초기화하거나 백업 파일을 불러오면 다시 저장해요.
           </p>
         )}
         {saveState === 'lost' && (

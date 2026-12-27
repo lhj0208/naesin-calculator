@@ -6,7 +6,9 @@ import type {
   Course,
   CustomTrack,
   ExamArea,
+  Extra,
   Goal,
+  GoalPlan,
   Grade5,
   Grades,
   Overrides,
@@ -23,6 +25,7 @@ export type Action =
   | { type: 'moveCourse'; id: string; delta: -1 | 1 }
   | { type: 'setOverride'; scenario: ScenarioId; id: string; grade: Grade5 | null }
   | { type: 'setGoal'; patch: Partial<Goal> }
+  | { type: 'setGoalPlan'; patch: Partial<GoalPlan> }
   | { type: 'addUniversity'; universityId: string }
   | { type: 'removeUniversity'; universityId: string }
   | { type: 'moveUniversity'; universityId: string; delta: -1 | 1 }
@@ -35,6 +38,7 @@ export type Action =
   | { type: 'removeCustomTrack'; universityId: string; id: string }
   | { type: 'replaceGrades'; grades: Grades }
   | { type: 'setCollege'; college: College }
+  | { type: 'setExtra'; extra: Extra }
   | { type: 'replace'; data: AppData }
 
 function without(overrides: Overrides, id: string): Overrides {
@@ -95,6 +99,8 @@ export function reducer(state: AppData, action: Action): AppData {
     }
     case 'setGoal':
       return { ...state, goal: { ...state.goal, ...action.patch } }
+    case 'setGoalPlan':
+      return { ...state, extra: { ...state.extra, goal: { ...state.extra.goal, ...action.patch } } }
     case 'addUniversity': {
       const { list } = state.college
       if (list.some(e => e.universityId === action.universityId)) return state
@@ -151,6 +157,8 @@ export function reducer(state: AppData, action: Action): AppData {
       return { ...state, ...action.grades }
     case 'setCollege':
       return { ...state, college: action.college }
+    case 'setExtra':
+      return { ...state, extra: action.extra }
     case 'replace':
       return action.data
   }

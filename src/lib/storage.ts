@@ -1,4 +1,4 @@
-import { createDefaultData, createEmptyCollege } from './defaults'
+import { createDefaultData, createEmptyCollege, createEmptyExtra } from './defaults'
 import {
   EXAM_AREAS,
   GRADES,
@@ -11,7 +11,9 @@ import {
   type Course,
   type CustomTrack,
   type ExamArea,
+  type Extra,
   type Goal,
+  type GoalPlan,
   type Grades,
   type GradeValue,
   type Overrides,
@@ -22,6 +24,8 @@ export const PREFIX = 'naesin-calculator:'
 export const DATA_KEY = `${PREFIX}data`
 /** 대학 칸. 옛 탭은 이 칸을 모르므로 덮어쓰지 않는다 */
 export const COLLEGE_KEY = `${PREFIX}college`
+/** 옛 버전이 모르는 새 값. 옛 탭이 성적 칸을 고쳐 써도 지워지지 않게 따로 둔다 */
+export const EXTRA_KEY = `${PREFIX}extra`
 export const THEME_KEY = `${PREFIX}theme`
 
 /** 화면에 그대로 보여줄 이유를 담는다 */
@@ -71,6 +75,22 @@ function readGoal(v: unknown): Goal {
   check(target === null || (typeof target === 'number' && target >= 1 && target <= 5), '목표 평균은 1부터 5 사이의 숫자여야 해요.')
   check(thirdYearCredits === null || isInteger(thirdYearCredits, 0), '3학년 예상 학점은 0 이상의 정수여야 해요.')
   return { target, thirdYearCredits }
+}
+
+function readGoalPlan(v: unknown): GoalPlan {
+  check(isDict(v), '목표 기준을 읽을 수 없어요.')
+  check(isOneOf(['3-1', '3-2'] as const, v.until), '목표 기준 학기가 잘못됐어요.')
+  const credits = (key: 'credits31' | 'credits32') => {
+    const n = v[key] ?? null
+    check(n === null || isInteger(n, 0), '3학년 예상 학점은 0 이상의 정수여야 해요.')
+    return n
+  }
+  return { until: v.until, credits31: credits('credits31'), credits32: credits('credits32') }
+}
+
+function readExtra(v: unknown): Extra {
+  check(isDict(v), '더 적은 정보를 읽을 수 없어요.')
+  return { goal: readGoalPlan(v.goal) }
 }
 
 const isCut = (v: unknown): v is number | null => v === null || (typeof v === 'number' && v >= 1 && v <= 9)
@@ -166,7 +186,15 @@ export function parseData(text: string): Parsed<{ data: AppData }> {
   return attempt(() => {
     const v = parseJson(text)
     const grades = readGrades(v)
-    return { data: { version: 2 as const, ...grades, college: v.version === 1 ? createEmptyCollege() : readCollege(v.college) } }
+    return {
+      data: {
+        version: 2 as const,
+        ...grades,
+        college: v.version === 1 ? createEmptyCollege() : readCollege(v.college),
+        // 이 값이 생기기 전의 백업에는 없다
+        extra: v.extra === undefined ? createEmptyExtra() : readExtra(v.extra),
+      },
+    }
   })
 }
 
@@ -185,41 +213,60 @@ export function parseCollege(text: string): Parsed<{ college: College }> {
   })
 }
 
+/** 셋째 칸의 글자 */
+export function parseExtra(text: string): Parsed<{ extra: Extra }> {
+  return attempt(() => {
+    const v = parseJson(text)
+    check(v.version === 1, '이 앱이 모르는 버전의 정보예요.')
+    return { extra: readExtra(v) }
+  })
+}
+
 type Loaded =
   | {
       kind: 'ok'
       data: AppData
-      /** false면 성적과 대학 정보가 한 칸에 든 버전 2라서 두 칸으로 옮겨야 한다 */
+      /** false면 성적과 대학 정보가 한 칸에 든 버전 2라서 나눠 옮겨야 한다 */
       split: boolean
       /** 대학 칸만 읽지 못한 이유 */
       collegeCorrupt: string | null
+      /** 셋째 칸만 읽지 못한 이유 */
+      extraCorrupt: string | null
     }
   | { kind: 'empty' }
-  /** 성적 칸을 읽지 못함. data에는 기본 성적과, 대학 칸이 멀쩡하면 그 대학 정보가 있다 */
-  | { kind: 'corrupt'; reason: string; data: AppData; collegeCorrupt: string | null }
+  /** 성적 칸을 읽지 못함. data에는 기본 성적과, 대학 칸이 멀쩡하면 그 대학 정보가 있다. 셋째 칸도 같다 */
+  | { kind: 'corrupt'; reason: string; data: AppData; collegeCorrupt: string | null; extraCorrupt: string | null }
   | { kind: 'unavailable' }
 
 export function loadData(s: Storage): Loaded {
   let text: string | null
   let collegeText: string | null
+  let extraText: string | null
   try {
     text = s.getItem(DATA_KEY)
     collegeText = s.getItem(COLLEGE_KEY)
+    extraText = s.getItem(EXTRA_KEY)
   } catch {
     return { kind: 'unavailable' }
   }
-  if (text === null && collegeText === null) return { kind: 'empty' }
+  if (text === null && collegeText === null && extraText === null) return { kind: 'empty' }
 
   const parsed: ReturnType<typeof parseData> =
     text === null ? { ok: true, data: createDefaultData() } : parseData(text)
   const college = collegeText === null ? null : parseCollege(collegeText)
+  const extra = extraText === null ? null : parseExtra(extraText)
   const base = parsed.ok ? parsed.data : createDefaultData()
-  const data = college === null ? base : { ...base, college: college.ok ? college.college : createEmptyCollege() }
+  const data: AppData = {
+    ...base,
+    ...(college && { college: college.ok ? college.college : createEmptyCollege() }),
+    ...(extra && { extra: extra.ok ? extra.extra : createEmptyExtra() }),
+  }
   const collegeCorrupt = college === null || college.ok ? null : college.reason
-  if (!parsed.ok) return { kind: 'corrupt', reason: parsed.reason, data, collegeCorrupt }
+  const extraCorrupt = extra === null || extra.ok ? null : extra.reason
+  if (!parsed.ok) return { kind: 'corrupt', reason: parsed.reason, data, collegeCorrupt, extraCorrupt }
 
   const oneCell = text !== null && college === null && (JSON.parse(text) as Dict).version === 2
-  return { kind: 'ok', data, split: !oneCell, collegeCorrupt }
+  return { kind: 'ok', data, split: !oneCell, collegeCorrupt, extraCorrupt }
 }
 
 function write(s: Storage, key: string, value: object): boolean {
@@ -236,29 +283,47 @@ export const saveGrades = (s: Storage, { courses, scenarios, goal }: Grades): bo
 
 export const saveCollege = (s: Storage, college: College): boolean => write(s, COLLEGE_KEY, { version: 1, ...college })
 
-/**
- * 두 칸을 모두 바꾸거나 모두 그대로 둔다.
- *
- * 성적 칸을 나중에 쓴다. 한 칸에 든 버전 2를 옮길 때 실패해도 원래 데이터가 성적 칸에 그대로 남는다.
- */
-export function saveBoth(s: Storage, data: AppData): boolean {
-  let before: string | null
-  try {
-    before = s.getItem(COLLEGE_KEY)
-  } catch {
+export const saveExtra = (s: Storage, extra: Extra): boolean => write(s, EXTRA_KEY, { version: 1, ...extra })
+
+export type Cell = 'college' | 'extra' | 'grades'
+
+/** 성적 칸을 나중에 쓴다. 한 칸에 든 버전 2를 옮길 때 실패해도 원래 데이터가 성적 칸에 그대로 남는다 */
+const CELLS: readonly { cell: Cell; key: string; save(s: Storage, data: AppData): boolean }[] = [
+  { cell: 'college', key: COLLEGE_KEY, save: (s, data) => saveCollege(s, data.college) },
+  { cell: 'extra', key: EXTRA_KEY, save: (s, data) => saveExtra(s, data.extra) },
+  { cell: 'grades', key: DATA_KEY, save: saveGrades },
+]
+
+/** 고른 칸을 모두 바꾸거나 모두 그대로 둔다 */
+export function saveCells(s: Storage, data: AppData, cells: readonly Cell[]): boolean {
+  const written: { key: string; before: string | null }[] = []
+  for (const { cell, key, save } of CELLS) {
+    if (!cells.includes(cell)) continue
+    let before: string | null
+    try {
+      before = s.getItem(key)
+    } catch {
+      return false
+    }
+    if (save(s, data)) {
+      written.push({ key, before })
+      continue
+    }
+    for (const done of written.toReversed()) {
+      try {
+        // 방금 쓴 값을 먼저 비워야 공간이 모자랄 때도 원래 값이 들어간다
+        s.removeItem(done.key)
+        if (done.before !== null) s.setItem(done.key, done.before)
+      } catch {
+        // 되돌리지 못해도 성적 칸은 원래 값 그대로다
+      }
+    }
     return false
   }
-  if (!saveCollege(s, data.college)) return false
-  if (saveGrades(s, data)) return true
-  try {
-    // 방금 쓴 값을 먼저 비워야 공간이 모자랄 때도 원래 값이 들어간다
-    s.removeItem(COLLEGE_KEY)
-    if (before !== null) s.setItem(COLLEGE_KEY, before)
-  } catch {
-    // 되돌리지 못해도 성적 칸은 원래 값 그대로다
-  }
-  return false
+  return true
 }
+
+export const saveAll = (s: Storage, data: AppData): boolean => saveCells(s, data, CELLS.map(c => c.cell))
 
 /** 같은 주소의 다른 사이트 값은 건드리지 않고 이 앱의 키만 지운다 */
 export function clearOwnKeys(s: Storage): void {

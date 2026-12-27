@@ -24,7 +24,23 @@ export type Overrides = Record<string, Grade5>
 
 export interface Goal {
   target: number | null
+  /** 예전 버전이 쓰던 3학년 전체 예상 학점. 옛 탭이 읽으므로 지우지 않는다 */
   thirdYearCredits: number | null
+}
+
+/** 목표를 계산할 마지막 학기. 수시는 3-1까지 본다 */
+export type GoalUntil = '3-1' | '3-2'
+
+export interface GoalPlan {
+  until: GoalUntil
+  /** 등급 없는 과목을 뺀 학기 전체의 예상 학점. null이면 표에 있는 과목만 센다 */
+  credits31: number | null
+  credits32: number | null
+}
+
+/** 공개된 옛 버전이 모르는 값. 옛 탭이 성적을 고칠 때 지워지지 않게 성적 칸과 따로 저장한다 */
+export interface Extra {
+  goal: GoalPlan
 }
 
 export type ExamArea = '국어' | '수학' | '영어' | '사회탐구' | '과학탐구' | '한국사'
@@ -63,13 +79,14 @@ export interface College {
   starred: string[]
 }
 
-/** 메모리와 백업 파일의 모양. 브라우저에는 성적과 대학 정보를 두 칸에 나눠 저장한다(storage.ts) */
+/** 메모리와 백업 파일의 모양. 브라우저에는 성적, 대학 정보, 새 값을 세 칸에 나눠 저장한다(storage.ts) */
 export interface AppData {
   version: 2
   courses: Course[]
   scenarios: Record<ScenarioId, Overrides>
   goal: Goal
   college: College
+  extra: Extra
 }
 
 export type Grades = Pick<AppData, 'courses' | 'scenarios' | 'goal'>

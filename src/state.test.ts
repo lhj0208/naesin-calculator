@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { createDefaultData, createEmptyCollege } from './lib/defaults'
+import { createDefaultData, createEmptyCollege, createEmptyExtra } from './lib/defaults'
 import { makeCourse } from './lib/testCourse'
 import type { AppData } from './lib/types'
 import { reducer } from './state'
@@ -10,6 +10,7 @@ const state: AppData = {
   scenarios: { A: { a: 1, b: 2 }, B: { a: 3 } },
   goal: { target: 1.5, thirdYearCredits: null },
   college: createEmptyCollege(),
+  extra: createEmptyExtra(),
 }
 
 test('과목을 추가한다', () => {
@@ -43,6 +44,13 @@ test('시나리오만 바꾸고 원본 과목은 그대로 둔다', () => {
 
 test('목표를 일부만 고친다', () => {
   expect(reducer(state, { type: 'setGoal', patch: { thirdYearCredits: 56 } }).goal).toEqual({ target: 1.5, thirdYearCredits: 56 })
+})
+
+test('목표 기준과 예상 학점을 일부만 고치고, 받은 새 값으로 바꾼다', () => {
+  const next = reducer(state, { type: 'setGoalPlan', patch: { credits31: 25 } })
+  expect(next.extra.goal).toEqual({ until: '3-1', credits31: 25, credits32: null })
+  expect(next.goal).toBe(state.goal)
+  expect(reducer(next, { type: 'setExtra', extra: state.extra }).extra).toBe(state.extra)
 })
 
 test('전체를 교체한다', () => {
