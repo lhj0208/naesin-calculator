@@ -14,6 +14,8 @@ import { Reorder } from './Reorder'
 import { TrackLine } from './TrackLine'
 import { UniversitySearch } from './UniversitySearch'
 
+type Place = 'favorites' | 'group'
+
 const FILTERS: Filter[] = ['전체', ...TRACK_TYPES]
 
 interface Props {
@@ -33,17 +35,28 @@ export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose, o
   const [editing, setEditing] = useState(false)
   const [adding, setAdding] = useState(false)
   const root = useRef<HTMLDivElement>(null)
+  /** 상세 창을 연 줄이 있던 묶음. 별표한 전형은 두 묶음에 모두 있다 */
+  const openedFrom = useRef<Place>('group')
   const addButton = useRef<HTMLButtonElement>(null)
 
   const { starred, groups } = buildList(college, filter)
   const open = detail === null ? undefined : findItem(college, detail)
   const isEmpty = college.list.length === 0
 
-  /** 줄이 다른 묶음으로 옮겨 가거나 창이 닫힌 뒤에도 키보드가 같은 전형에 머물게 한다 */
-  const focusLine = (id: string, part: 'star' | 'open') =>
+  /** 창이 닫히면 키보드를 열었던 줄로 돌려보낸다 */
+  const focusOpened = (id: string) =>
     setTimeout(() => {
-      const line = root.current?.querySelector<HTMLElement>(`[data-item="${CSS.escape(id)}"] .${part}`)
-      const target = line ?? addButton.current
+      const button = `[data-item="${CSS.escape(id)}"] .open`
+      const from = openedFrom.current === 'favorites' ? '.favorites' : '.group:not(.favorites)'
+      const target = root.current?.querySelector<HTMLElement>(`${from} ${button}`) ?? root.current?.querySelector<HTMLElement>(button) ?? addButton.current
+      target?.focus()
+    })
+
+  /** 별을 끄면 관심 전형의 줄이 사라지므로 키보드를 다음 줄로, 없으면 대학별 목록의 같은 전형으로 옮긴다 */
+  const focusAfterUnstar = (id: string, index: number) =>
+    setTimeout(() => {
+      const stars = root.current?.querySelectorAll<HTMLElement>('.favorites .star') ?? []
+      const target = stars[Math.min(index, stars.length - 1)] ?? root.current?.querySelector<HTMLElement>(`[data-item="${CSS.escape(id)}"] .star`)
       target?.focus()
     })
 
@@ -53,7 +66,7 @@ export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose, o
     const closed = lastOpen.current
     lastOpen.current = openId
     // 편집 중에는 전형 줄이 없다. 초점은 누른 단추나 Reorder가 정한 곳에 둔다
-    if (closed !== null && openId === null && !editing) focusLine(closed, 'open')
+    if (closed !== null && openId === null && !editing) focusOpened(closed)
   }, [openId, editing])
 
   // 목록에 없는 전형의 주소가 남아 있으면 나중에 그 대학을 넣을 때 창이 저절로 열린다
@@ -66,19 +79,22 @@ export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose, o
     if (open) onClose()
   }
 
-  const line = (item: Item, isStarred: boolean) => (
+  const line = (item: Item, index: number, place: Place) => (
     <TrackLine
       key={item.id}
       item={item}
       data={data}
-      starred={isStarred}
-      withUniversity={isStarred}
+      starred={college.starred.includes(item.id)}
+      withUniversity={place === 'favorites'}
       selected={item.id === openId}
       onStar={() => {
         dispatch({ type: 'toggleStar', id: item.id })
-        focusLine(item.id, 'star')
+        if (place === 'favorites') focusAfterUnstar(item.id, index)
       }}
-      onOpen={() => onOpen(item.id)}
+      onOpen={() => {
+        openedFrom.current = place
+        onOpen(item.id)
+      }}
     />
   )
 
@@ -135,12 +151,12 @@ export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose, o
           {starred.length > 0 && (
             <section className="group favorites" aria-label="관심 전형">
               <h3>관심 전형</h3>
-              <ul>{starred.map(item => line(item, true))}</ul>
+              <ul>{starred.map((item, i) => line(item, i, 'favorites'))}</ul>
             </section>
           )}
           {groups.map(group => (
             <UniversityGroup key={group.entry.universityId} group={group} onAddCustom={addCustom}>
-              {group.items.map(item => line(item, false))}
+              {group.items.map((item, i) => line(item, i, 'group'))}
             </UniversityGroup>
           ))}
           {starred.length + groups.length === 0 && <p className="empty">이 유형의 전형이 없어요.</p>}
@@ -171,7 +187,7 @@ interface GroupProps {
 }
 
 function UniversityGroup({ group, onAddCustom, children }: GroupProps) {
-  const { entry, university, items, hidden } = group
+  const { entry, university, items } = group
   const name = university?.name ?? '목록에서 찾을 수 없는 대학'
   const tracks = tracksOf(entry.universityId)
   const units = new Set(tracks.map(unitOf))
@@ -187,7 +203,6 @@ function UniversityGroup({ group, onAddCustom, children }: GroupProps) {
         )}
       </h3>
       {items.length > 0 && <ul>{children}</ul>}
-      {items.length === 0 && hidden > 0 && <p>전형 {hidden}개가 모두 관심 전형에 있어요.</p>}
       {isUnresearched && entry.custom.length === 0 && (
         <p>
           조사한 자료가 없어요.{' '}

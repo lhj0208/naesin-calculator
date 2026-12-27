@@ -1568,6 +1568,13 @@ small.mine {
   border-radius: 0.5rem;
 }
 
+/* 별표한 것만 모은 묶음과 전체 대학 목록을 나누는 줄 */
+.favorites + .group {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 2px solid var(--control);
+}
+
 .group h3 {
   display: flex;
   align-items: center;

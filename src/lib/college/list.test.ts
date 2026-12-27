@@ -14,24 +14,25 @@ const college = (patch: Partial<College> = {}): College => ({
 })
 const shape = (c: College, filter: Parameters<typeof buildList>[1] = '전체') => {
   const { starred, groups } = buildList(c, filter)
-  return { starred: starred.map(i => i.id), groups: groups.map(g => [g.entry.universityId, g.items.map(i => i.id), g.hidden]) }
+  return { starred: starred.map(i => i.id), groups: groups.map(g => [g.entry.universityId, g.items.map(i => i.id)]) }
 }
 
-test('관심 전형은 위 묶음에만 있고 별을 끄면 제자리로 돌아간다', () => {
-  expect(shape(college())).toEqual({ starred: [], groups: [['ajou', ['x1'], 0], ['sogang', ['sogang-1', 'sogang-2'], 0]] })
+test('별을 켜면 위 묶음에 한 번 더 나오고, 대학별 목록은 그대로다', () => {
+  expect(shape(college())).toEqual({ starred: [], groups: [['ajou', ['x1']], ['sogang', ['sogang-1', 'sogang-2']]] })
   expect(shape(college({ starred: ['sogang-1', 'x1'] }))).toEqual({
     starred: ['sogang-1', 'x1'],
-    groups: [['ajou', [], 1], ['sogang', ['sogang-2'], 1]],
+    groups: [['ajou', ['x1']], ['sogang', ['sogang-1', 'sogang-2']]],
   })
 })
 
 test('필터는 두 묶음에 모두 적용하고, 맞는 전형이 없는 대학은 빼고 보여준다', () => {
-  expect(shape(college({ starred: ['sogang-1'] }), '종합')).toEqual({ starred: [], groups: [['sogang', ['sogang-2'], 0]] })
+  expect(shape(college({ starred: ['sogang-1'] }), '종합')).toEqual({ starred: [], groups: [['sogang', ['sogang-2']]] })
+  expect(shape(college({ starred: ['sogang-1'] }), '교과')).toEqual({ starred: ['sogang-1'], groups: [['ajou', ['x1']], ['sogang', ['sogang-1']]] })
   expect(shape(college(), '과기원')).toEqual({ starred: [], groups: [] })
 })
 
 test('조사하지 않은 대학은 전형이 없어도 전체에서 보인다', () => {
-  expect(shape(college({ list: [{ universityId: 'ajou', custom: [] }] }))).toEqual({ starred: [], groups: [['ajou', [], 0]] })
+  expect(shape(college({ list: [{ universityId: 'ajou', custom: [] }] }))).toEqual({ starred: [], groups: [['ajou', []]] })
 })
 
 test('목록에 없는 전형의 별은 무시한다', () => {
