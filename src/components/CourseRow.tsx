@@ -171,6 +171,10 @@ export function CourseRow({
               ))}
             </select>
           </label>
+          <label className="check">
+            <input type="checkbox" checked={info.excluded} onChange={e => onInfo({ excluded: e.target.checked })} />
+            비교할 때 빼기
+          </label>
           <NumberField
             label="석차"
             name="rank"

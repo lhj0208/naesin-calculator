@@ -2,6 +2,7 @@ import { useRef, useState, type Dispatch } from 'react'
 import { average, isGraded, SETS, type SetId } from '../lib/average'
 import { basisText, overallNine, resolveBasis } from '../lib/college/basis'
 import { buildList } from '../lib/college/list'
+import { included } from '../lib/criteria'
 import { formatAverage, formatRange } from '../lib/format'
 import { topPercent } from '../lib/nineGrade'
 import type { Route } from '../lib/route'
@@ -57,6 +58,7 @@ export function Home({ data, dispatch, go, onCloseTableNotice }: Props) {
   }
 
   const all = average(courses)
+  const compared = included(courses, data.extra.courses)
   const basis = resolveBasis(courses, college.basis)
   const nine = overallNine(courses, basis)
   const top = all === null ? null : topPercent(all)
@@ -82,7 +84,7 @@ export function Home({ data, dispatch, go, onCloseTableNotice }: Props) {
 
   return (
     <>
-      <AverageDialog open={explaining} onClose={() => setExplaining(false)} courses={courses} />
+      <AverageDialog open={explaining} onClose={() => setExplaining(false)} data={data} dispatch={dispatch} />
       {onCloseTableNotice && (
         <p className="notice slim">
           환산표를 새 자료로 바꿔 숫자가 달라졌어요.
@@ -99,6 +101,11 @@ export function Home({ data, dispatch, go, onCloseTableNotice }: Props) {
             <button type="button" className="text" aria-haspopup="dialog" onClick={() => setExplaining(true)}>
               계산 과정
             </button>
+            {compared.length < courses.length && (
+              <span>
+                내가 뺀 과목 제외 <b>{formatAverage(average(compared))}</b>
+              </span>
+            )}
           </p>
           <Ruler value={all} numbered />
           <dl className="averages">

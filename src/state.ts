@@ -7,6 +7,7 @@ import type {
   CollegeEntry,
   Course,
   CourseExtra,
+  Criterion,
   CustomTrack,
   ExamArea,
   Extra,
@@ -24,6 +25,11 @@ export type Action =
   | { type: 'updateCourse'; id: string; patch: Partial<Omit<Course, 'id'>> }
   | { type: 'removeCourse'; id: string }
   | { type: 'setCourseExtra'; id: string; patch: Partial<CourseExtra> }
+  /** 이름이 한국사로 시작하는 과목을 비교용 평균에서 한꺼번에 빼거나 넣는다 */
+  | { type: 'excludeHistory'; excluded: boolean }
+  /** 같은 id가 있으면 고치고 없으면 더한다 */
+  | { type: 'saveCriterion'; criterion: Criterion }
+  | { type: 'removeCriterion'; id: string }
   /** 이름으로 알 수 있는 과목이면 비어 있는 칸만 채운다 */
   | { type: 'fillFromName'; id: string }
   /** 그 학기에서 수강자 수가 빈 과목만 채운다. 석차등급이 없는 과목은 건너뛴다 */
@@ -52,6 +58,8 @@ function without<T>(record: Record<string, T>, id: string): Record<string, T> {
   const { [id]: _, ...rest } = record
   return rest
 }
+
+export const isHistory = (c: Course) => c.name.startsWith('한국사')
 
 /** 모두 비었으면 값을 남기지 않는다 */
 function withCourseExtra(state: AppData, id: string, patch: Partial<CourseExtra>): AppData {
@@ -102,6 +110,18 @@ export function reducer(state: AppData, action: Action): AppData {
       }
     case 'setCourseExtra':
       return withCourseExtra(state, action.id, action.patch)
+    case 'excludeHistory':
+      return state.courses
+        .filter(isHistory)
+        .reduce((next, c) => withCourseExtra(next, c.id, { excluded: action.excluded }), state)
+    case 'saveCriterion': {
+      const { criteria } = state.extra
+      const { criterion } = action
+      const next = criteria.some(c => c.id === criterion.id) ? criteria.map(c => (c.id === criterion.id ? criterion : c)) : [...criteria, criterion]
+      return { ...state, extra: { ...state.extra, criteria: next } }
+    }
+    case 'removeCriterion':
+      return { ...state, extra: { ...state.extra, criteria: state.extra.criteria.filter(c => c.id !== action.id) } }
     case 'fillFromName': {
       const course = state.courses.find(c => c.id === action.id)
       const known = course && inferCourse(course.name)

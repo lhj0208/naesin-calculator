@@ -12,6 +12,7 @@ import {
   type CollegeEntry,
   type Course,
   type CourseExtra,
+  type Criterion,
   type CustomTrack,
   type ExamArea,
   type Extra,
@@ -100,12 +101,28 @@ function readCourseExtra(v: unknown): CourseExtra {
   return { kind, achievement, excluded }
 }
 
+function readCriterion(v: unknown): Criterion {
+  check(isDict(v), '내 기준을 읽을 수 없어요.')
+  const { id, name, groups, weights } = v
+  check(typeof id === 'string' && id !== '' && typeof name === 'string', '내 기준의 이름이 잘못됐어요.')
+  check(
+    groups === null || (Array.isArray(groups) && groups.length > 0 && groups.every(g => isOneOf(GROUPS, g))),
+    '내 기준의 교과가 잘못됐어요.',
+  )
+  check(weights === null || (Array.isArray(weights) && weights.length === 3 && weights.every(w => isInteger(w, 0))), '내 기준의 학년 비율이 잘못됐어요.')
+  return { id, name, groups, weights: weights as Criterion['weights'] }
+}
+
 function readExtra(v: unknown): Extra {
   check(isDict(v), '더 적은 정보를 읽을 수 없어요.')
   check(isDict(v.courses), '과목 종류와 성취도를 읽을 수 없어요.')
+  check(Array.isArray(v.criteria), '내 기준 목록이 없어요.')
+  const criteria = v.criteria.map(readCriterion)
+  check(isUnique(criteria.map(c => c.id)), 'id가 같은 내 기준이 있어요.')
   return {
     goal: readGoalPlan(v.goal),
     courses: Object.fromEntries(Object.entries(v.courses).map(([id, info]) => [id, readCourseExtra(info)])),
+    criteria,
   }
 }
 

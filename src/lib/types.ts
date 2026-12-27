@@ -49,11 +49,22 @@ export interface CourseExtra {
   excluded: boolean
 }
 
+/** 이름을 붙여 저장한 평균 기준 */
+export interface Criterion {
+  id: string
+  name: string
+  /** null이면 전 과목 */
+  groups: SubjectGroup[] | null
+  /** 1, 2, 3학년의 비율. null이면 학년을 나누지 않고 학점으로만 평균을 낸다 */
+  weights: [number, number, number] | null
+}
+
 /** 공개된 옛 버전이 모르는 값. 옛 탭이 성적을 고칠 때 지워지지 않게 성적 칸과 따로 저장한다 */
 export interface Extra {
   goal: GoalPlan
   /** 과목 id → 값. 아무것도 넣지 않은 과목은 없다 */
   courses: Record<string, CourseExtra>
+  criteria: Criterion[]
 }
 
 export type ExamArea = '국어' | '수학' | '영어' | '사회탐구' | '과학탐구' | '한국사'

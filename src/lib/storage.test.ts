@@ -38,6 +38,10 @@ const college: College = {
 const extra: Extra = {
   goal: { until: '3-2', credits31: 25, credits32: 0 },
   courses: { b: { kind: '체육·예술', achievement: 'C', excluded: false }, a: { kind: null, achievement: null, excluded: true } },
+  criteria: [
+    { id: 'k1', name: '가상 기준', groups: ['국어', '수학'], weights: [20, 40, 40] },
+    { id: 'k2', name: '', groups: null, weights: null },
+  ],
 }
 
 const data: AppData = {
@@ -319,6 +323,17 @@ describe('셋째 칸', () => {
     ['빼기가 참거짓이 아님', { a: { kind: null, achievement: null, excluded: 1 } }],
   ])('거절: %s', (_name, courses) => {
     expect(parseExtra(JSON.stringify({ version: 1, ...extra, courses }))).toEqual({ ok: false, reason: expect.stringMatching(/[가-힣]/) })
+  })
+
+  test.each([
+    ['교과가 빔', { groups: [] }],
+    ['모르는 교과', { groups: ['체육'] }],
+    ['비율이 두 개', { weights: [50, 50] }],
+    ['음수 비율', { weights: [-1, 50, 50] }],
+    ['이름이 글자가 아님', { name: 1 }],
+  ])('내 기준을 거절: %s', (_name, patch) => {
+    const criteria = [{ ...extra.criteria[0], ...patch }]
+    expect(parseExtra(JSON.stringify({ version: 1, ...extra, criteria }))).toEqual({ ok: false, reason: expect.stringMatching(/[가-힣]/) })
   })
 
   test.each([

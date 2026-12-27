@@ -87,6 +87,23 @@ describe('과목 종류와 성취도', () => {
     expect(reducer(set, { type: 'removeCourse', id: 'b' }).extra.courses).toEqual({ a: info })
   })
 
+  test('한국사만 한꺼번에 빼고 다시 넣는다. 성적은 그대로다', () => {
+    const before: AppData = { ...state, courses: [makeCourse({ id: 'k', name: '한국사1' }), makeCourse({ id: 'w', name: '세계사' })], extra: { ...state.extra, courses: { k: info } } }
+    const out = reducer(before, { type: 'excludeHistory', excluded: true })
+    expect(out.extra.courses).toEqual({ k: { ...info, excluded: true } })
+    expect(out.courses).toBe(before.courses)
+    expect(reducer(out, { type: 'excludeHistory', excluded: false }).extra.courses).toEqual({ k: info })
+  })
+
+  test('내 기준을 더하고 고치고 지운다', () => {
+    const criterion = { id: 'c', name: '가상', groups: null, weights: null }
+    const added = reducer(state, { type: 'saveCriterion', criterion })
+    expect(added.extra.criteria).toEqual([criterion])
+    const renamed = reducer(added, { type: 'saveCriterion', criterion: { ...criterion, name: '새 이름' } })
+    expect(renamed.extra.criteria).toEqual([{ ...criterion, name: '새 이름' }])
+    expect(reducer(renamed, { type: 'removeCriterion', id: 'c' }).extra.criteria).toEqual([])
+  })
+
   test('이름을 보고 빈칸만 채운다. 평균은 바뀌지 않는다', () => {
     const named = (patch: object): AppData => ({ ...state, courses: [state.courses[0], makeCourse({ id: 'x', name: '사회문제 탐구', group: '기타', ...patch })] })
     const filled = reducer(named({}), { type: 'fillFromName', id: 'x' })
