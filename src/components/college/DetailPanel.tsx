@@ -185,7 +185,7 @@ function ToGoal({ cut70, data, onSend }: { cut70: number | null; data: AppData; 
         {result?.kind === 'secured' && <>남은 학점이 모두 5등급이어도 {formatAverage(target)} 안에 들어요.</>}
         {result?.kind === 'noRemaining' && '남은 학점이 없어요.'}
       </p>
-      {missing !== null && <p>{missing} 예상 학점이 빠져 있어요. 목표 탭에서 적어 주세요.</p>}
+      {missing.length > 0 && <p>{missing.join(', ')} 예상 학점이 빠져 있어요. 목표 탭에서 적어 주세요.</p>}
       <button type="button" onClick={() => onSend(target)}>
         목표 평균 {particle(formatAverage(target), '로/으로')} 보내기
       </button>

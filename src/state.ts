@@ -1,6 +1,7 @@
 import { tracksOf } from './lib/college/data'
 import { compact, EMPTY_COURSE_EXTRA, inferCourse } from './lib/courseInfo'
-import type { PasteItem } from './lib/paste'
+import { mergeRow, type PasteItem } from './lib/paste'
+import { createDefaultData } from './lib/defaults'
 import { gradeToFill } from './lib/rankGrade'
 import type {
   AppData,
@@ -68,6 +69,12 @@ function without<T>(record: Record<string, T>, id: string): Record<string, T> {
   return rest
 }
 
+/** 과목을 비워도 잃을 것이 없는 처음 상태. 목표와 대학 목록은 비울 때 남으므로 보지 않는다 */
+export function isUntouched({ courses, scenarios, extra }: AppData): boolean {
+  const isEmpty = [scenarios.A, scenarios.B, extra.courses, extra.exams].every(record => Object.keys(record).length === 0)
+  return isEmpty && JSON.stringify(courses) === JSON.stringify(createDefaultData().courses)
+}
+
 export const isHistory = (c: Course) => c.name.startsWith('한국사')
 
 /** 모두 비었으면 값을 남기지 않는다 */
@@ -105,17 +112,7 @@ const newCourse = (semester: SemesterId, id: string = crypto.randomUUID()): Cour
 function pasteOne(state: AppData, { row, courseId }: PasteItem, semester: SemesterId): AppData {
   const old = state.courses.find(c => c.id === courseId)
   const base = old ?? { ...newCourse(semester), name: row.name, group: row.group ?? '기타' }
-  const hasRank = row.rank !== null
-  const merged: Course = {
-    ...base,
-    credits: row.credits ?? base.credits,
-    grade: row.grade ?? base.grade,
-    rank: hasRank ? row.rank : base.rank,
-    // 석차를 새로 읽었으면 예전 동점자 수를 섞지 않는다
-    tieCount: hasRank ? row.tieCount : base.tieCount,
-    headcount: row.headcount ?? base.headcount,
-  }
-  const course = { ...merged, grade: gradeToFill(merged) ?? merged.grade }
+  const course = mergeRow(base, row)
   const next = { ...state, courses: old ? state.courses.map(c => (c === old ? course : c)) : [...state.courses, course] }
   const patch: Partial<CourseExtra> = {}
   if (row.achievement !== null) patch.achievement = row.achievement

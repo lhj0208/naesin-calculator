@@ -3,12 +3,11 @@ import { average, isGraded, SETS, type SetId } from '../lib/average'
 import { basisText, overallNine, resolveBasis } from '../lib/college/basis'
 import { buildList } from '../lib/college/list'
 import { included } from '../lib/criteria'
-import { createDefaultData } from '../lib/defaults'
 import { formatAverage, formatRange } from '../lib/format'
 import { topPercent } from '../lib/nineGrade'
 import type { Route } from '../lib/route'
 import type { AppData } from '../lib/types'
-import type { Action } from '../state'
+import { isUntouched, type Action } from '../state'
 import { useMinWidth } from '../useMinWidth'
 import { AverageDialog } from './AverageDialog'
 import { BreakdownChart } from './BreakdownChart'
@@ -45,7 +44,7 @@ export function Home({ data, dispatch, go, onCloseTableNotice, onSample, confirm
   const [explaining, setExplaining] = useState(false)
   const [showingLimits, setShowingLimits] = useState(false)
   if (!courses.some(isGraded)) {
-    const isDefault = JSON.stringify(courses) === JSON.stringify(createDefaultData().courses)
+    const isDefault = isUntouched(data)
     const openGrades = () => go({ tab: 'grades', detail: null })
     const startEmpty = () => {
       dispatch({ type: 'startEmpty' })
@@ -75,7 +74,7 @@ export function Home({ data, dispatch, go, onCloseTableNotice, onSample, confirm
                   ? startEmpty()
                   : confirm({
                       title: '과목을 모두 비울까요?',
-                      body: '직접 고친 과목 이름과 학점도 함께 지워요. 목표와 대학 목록은 그대로예요.',
+                      body: '직접 고친 과목, 예측, 기말 계산에 넣은 값도 함께 지워요. 목표와 대학 목록은 그대로예요.',
                       confirmLabel: '비우기',
                       onConfirm: startEmpty,
                     })

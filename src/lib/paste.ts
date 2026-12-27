@@ -1,5 +1,5 @@
 import { compact, inferCourse } from './courseInfo'
-import { parseRank } from './rankGrade'
+import { gradeToFill, parseRank } from './rankGrade'
 import { parseInteger } from './storage'
 import { ACHIEVEMENTS, GRADES, type Achievement, type Course, type GradeValue, type SemesterId, type SubjectGroup } from './types'
 
@@ -26,22 +26,29 @@ export interface PasteItem {
   /** fill은 빈 등급을 채움, change는 등급이 바뀜, same은 등급이 그대로, duplicate는 표에 같은 과목이 또 있음 */
   status: 'add' | 'fill' | 'change' | 'same' | 'duplicate'
   before: GradeValue
+  /** 넣은 뒤의 등급. 등급을 읽지 못했어도 석차로 채워질 수 있다 */
+  after: GradeValue
   include: boolean
 }
 
+/** 엑셀은 줄바꿈이나 따옴표가 든 칸을 따옴표로 감싼다. 그런 칸을 한 줄로 편다 */
+const unwrapCells = (text: string) =>
+  text.replace(/(^|\t|\n)"((?:[^"]|"")*)"(?=\t|\n|$)/g, (_, before: string, cell: string) => before + cell.replaceAll('""', '"').replace(/\s+/g, ' '))
+
 /** 탭으로 나뉜 표를 읽는다. 탭이 하나도 없으면 두 칸 이상의 빈칸으로 나눈다 */
 export function readTable(text: string): string[][] {
-  const separator = text.includes('\t') ? '\t' : / {2,}/
-  return text
-    .split(/\r?\n/)
-    .map(line => line.split(separator).map(cell => cell.trim()))
+  const lines = text.replace(/\r\n?/g, '\n')
+  const hasTabs = lines.includes('\t')
+  return (hasTabs ? unwrapCells(lines) : lines)
+    .split('\n')
+    .map(line => line.split(hasTabs ? '\t' : / {2,}/).map(cell => cell.trim()))
     .filter(cells => cells.some(cell => cell !== ''))
 }
 
 const HEADERS: Record<Column, RegExp> = {
   name: /^(교?과목명?|과목이름)$/,
   group: /^교과(군|\(군\))?$/,
-  credits: /^(이수)?(학점|단위)수?$/,
+  credits: /^(이수)?(학점|단위)수?(\(.*\))?$/,
   grade: /^(석차)?등급/,
   achievement: /^성취도(?!별)/,
   rank: /^석차(?!등급)/,
@@ -83,13 +90,15 @@ function groupOf(cell: string, name: string): SubjectGroup | null {
 
 const parseCount = (text: string) => parseInteger(text, 1)
 
-function gradeOf(cell: string, name: string, achievement: Achievement | null): GradeValue {
+function gradeOf(cell: string, name: string): GradeValue {
   const digit = /^([1-5])(등급)?$/.exec(compact(cell))?.[1]
   if (digit) return GRADES.find(g => g === Number(digit)) ?? null
   // 등급 칸에 숫자 대신 줄표나 P가 있으면 석차등급이 없는 과목이다
   if (/^([-–—·.]|P|해당없음|없음)$/i.test(compact(cell))) return 'none'
-  return achievement !== null && inferCourse(name) ? 'none' : null
+  return inferCourse(name) ? 'none' : null
 }
+
+const BLANK: Course = { id: '', semester: '1-1', name: '', group: '기타', credits: 4, grade: null, rank: null, tieCount: null, headcount: null }
 
 const TOTAL = /^(합계|소계|총계|계|평균|학점합계|이수학점합계)$/
 
@@ -119,7 +128,7 @@ export function readRows(table: string[][], columns: Columns): { rows: PasteRow[
       name,
       group: groupOf(at(cells, 'group'), name),
       credits: parseCount(at(cells, 'credits')),
-      grade: gradeOf(at(cells, 'grade'), name, achievement),
+      grade: gradeOf(at(cells, 'grade'), name),
       achievement,
       rank: rank?.rank ?? null,
       tieCount: rank?.tieCount ?? null,
@@ -127,6 +136,21 @@ export function readRows(table: string[][], columns: Columns): { rows: PasteRow[
     })
   }
   return { rows, total }
+}
+
+/** 읽은 값을 과목에 합친다. 읽지 못한 칸은 원래 값을 지킨다 */
+export function mergeRow(course: Course, row: PasteRow): Course {
+  const hasRank = row.rank !== null
+  const merged: Course = {
+    ...course,
+    credits: row.credits ?? course.credits,
+    grade: row.grade ?? course.grade,
+    rank: hasRank ? row.rank : course.rank,
+    // 석차를 새로 읽었으면 예전 동점자 수를 섞지 않는다
+    tieCount: hasRank ? row.tieCount : course.tieCount,
+    headcount: row.headcount ?? course.headcount,
+  }
+  return { ...merged, grade: gradeToFill(merged) ?? merged.grade }
 }
 
 /** 무엇이 새로 생기고 무엇이 바뀌는지 정한다. 아직 아무것도 바꾸지 않는다 */
@@ -137,10 +161,10 @@ export function planPaste(rows: PasteRow[], courses: Course[], semester: Semeste
     const isDuplicate = seen.has(key)
     seen.add(key)
     const course = courses.find(c => c.semester === semester && compact(c.name) === key)
-    const base = { row, courseId: course?.id ?? null, before: course?.grade ?? null, include: !isDuplicate }
+    const base = { row, courseId: course?.id ?? null, before: course?.grade ?? null, after: mergeRow(course ?? BLANK, row).grade, include: !isDuplicate }
     if (isDuplicate) return { ...base, status: 'duplicate' }
     if (!course) return { ...base, status: 'add' }
-    if (row.grade === null || row.grade === course.grade) return { ...base, status: 'same' }
+    if (base.after === course.grade) return { ...base, status: 'same' }
     return { ...base, status: course.grade === null ? 'fill' : 'change' }
   })
 }

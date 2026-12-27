@@ -17,6 +17,18 @@ export function Modal({ open, title, onClose, children }: Props) {
     else ref.current?.close()
   }, [open])
 
+  // 창이 든 탭이 숨으면 창은 안 보이는데 뒤는 계속 막혀 있다. 뒤로 가기로 탭이 바뀌기 전에 닫는다
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
+  useEffect(() => {
+    if (!open) return
+    const onLeave = () => close.current()
+    window.addEventListener('popstate', onLeave)
+    return () => window.removeEventListener('popstate', onLeave)
+  }, [open])
+
   return (
     <dialog
       ref={ref}

@@ -4,7 +4,7 @@ import { average } from './lib/average'
 import { createExamPlan } from './lib/finalScore'
 import { makeCourse } from './lib/testCourse'
 import type { AppData } from './lib/types'
-import { reducer } from './state'
+import { isUntouched, reducer } from './state'
 
 const state: AppData = {
   version: 2,
@@ -222,6 +222,20 @@ describe('빈 시작과 과목 복사', () => {
     expect(next).toMatchObject({ courses: [], scenarios: { A: {}, B: {} }, extra: { courses: {}, exams: {} } })
     expect(next.goal).toBe(before.goal)
     expect(next.college).toBe(before.college)
+  })
+
+  test('손대지 않은 처음 상태인지 안다. 예측이나 기말 계산만 있어도 손댄 것이다', () => {
+    const fresh = createDefaultData()
+    const id = fresh.courses[0].id
+    expect(isUntouched(fresh)).toBe(true)
+    expect(isUntouched(reducer(fresh, { type: 'setGoal', patch: { target: 2 } }))).toBe(true)
+    for (const action of [
+      { type: 'updateCourse', id, patch: { name: '새 이름' } },
+      { type: 'setOverride', scenario: 'A', id, grade: 1 },
+      { type: 'setExamPlan', id, plan: createExamPlan() },
+      { type: 'setCourseExtra', id, patch: { kind: '공통' } },
+    ] as const)
+      expect(isUntouched(reducer(fresh, action))).toBe(false)
   })
 
   test('이름, 학점, 교과군, 종류만 옮기고 등급과 석차는 비운다', () => {

@@ -17,7 +17,7 @@ const COLUMN_NAMES: [Column, string][] = [
 
 const parseCount = (text: string) => parseInteger(text, 1)
 
-function what({ status, before, row }: PasteItem): string {
+function what({ status, before, after }: PasteItem): string {
   const show = (grade: PasteItem['before']) => (grade === 'none' ? '없음' : (grade ?? '빈칸'))
   switch (status) {
     case 'add':
@@ -25,7 +25,7 @@ function what({ status, before, row }: PasteItem): string {
     case 'fill':
       return '빈칸 채우기'
     case 'change':
-      return `등급 ${show(before)} → ${show(row.grade)}`
+      return `등급 ${show(before)} → ${show(after)}`
     case 'same':
       return '등급 그대로'
     case 'duplicate':
@@ -131,7 +131,8 @@ export function PasteDialog({ open, onClose, courses, semester, dispatch }: Prop
                     <b>{row.name}</b>
                   </label>
                   <span>
-                    {row.credits ?? '?'}학점, {row.grade === 'none' ? '석차등급 없음' : row.grade === null ? '등급 못 읽음' : `${row.grade}등급`}
+                    {row.credits ?? '?'}학점, {item.after === 'none' ? '석차등급 없음' : item.after === null ? '등급 빈칸' : `${item.after}등급`}
+                    {row.grade === null && typeof item.after === 'number' && item.after !== item.before && ' (석차로 계산)'}
                     {row.achievement && `, 성취도 ${row.achievement}`}
                     {row.rank !== null && `, ${row.rank}등`}
                     {row.headcount !== null && `, ${row.headcount}명`}

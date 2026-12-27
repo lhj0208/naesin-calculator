@@ -50,91 +50,94 @@ export function FinalPanel({ data, dispatch }: { data: AppData; dispatch: Dispat
       {!course ? (
         <p className="empty">성적 탭에서 과목을 추가하면 계산할 수 있어요.</p>
       ) : (
-        <div className="final-body" key={course.id}>
-          <div>
-            <label className="field">
-              <span>과목</span>
-              <select value={course.id} onChange={e => setChosen(e.target.value)}>
-                {courses.map(c => (
-                  <option key={c.id} value={c.id}>
-                    {c.semester} {c.name || '이름 없는 과목'}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {plan.parts.map((part, i) => (
-              <fieldset key={i} className="part">
-                <legend className="visually-hidden">{part.name || `평가 ${i + 1}`}</legend>
-                <label className="field">
-                  <span>평가</span>
-                  <input type="text" value={part.name} onChange={e => savePart(i, { name: e.target.value })} />
-                </label>
-                <NumberField label="비율 %" decimal nullable value={part.weight} parse={parseScore} onCommit={weight => savePart(i, { weight })} />
-                <NumberField label="받은 점수" decimal nullable value={part.score} parse={parseScore} onCommit={score => savePart(i, { score })} />
-                <NumberField label="만점" decimal nullable value={part.max} parse={parseScore} onCommit={max => savePart(i, { max })} />
-                <button
-                  type="button"
-                  className="text danger"
-                  aria-label={`${part.name || `평가 ${i + 1}`} 빼기`}
-                  onClick={() => save({ parts: plan.parts.filter((_, k) => k !== i) })}
-                >
-                  빼기
-                </button>
+        <>
+          <label className="field final-course">
+            <span>과목</span>
+            <select value={course.id} onChange={e => setChosen(e.target.value)}>
+              {courses.map(c => (
+                <option key={c.id} value={c.id}>
+                  {c.semester} {c.name || '이름 없는 과목'}
+                </option>
+              ))}
+            </select>
+          </label>
+          {/* 과목을 바꾸면 치던 글자가 섞이지 않게 칸만 새로 그린다. 과목 고르기는 초점을 지키게 밖에 둔다 */}
+          <div className="final-body" key={course.id}>
+            <div>
+              {plan.parts.map((part, i) => (
+                <fieldset key={i} className="part">
+                  <legend className="visually-hidden">{part.name || `평가 ${i + 1}`}</legend>
+                  <label className="field">
+                    <span>평가</span>
+                    <input type="text" value={part.name} onChange={e => savePart(i, { name: e.target.value })} />
+                  </label>
+                  <NumberField label="비율 %" decimal nullable value={part.weight} parse={parseScore} onCommit={weight => savePart(i, { weight })} />
+                  <NumberField label="받은 점수" decimal nullable value={part.score} parse={parseScore} onCommit={score => savePart(i, { score })} />
+                  <NumberField label="만점" decimal nullable value={part.max} parse={parseScore} onCommit={max => savePart(i, { max })} />
+                  <button
+                    type="button"
+                    className="text danger"
+                    aria-label={`${part.name || `평가 ${i + 1}`} 빼기`}
+                    onClick={() => save({ parts: plan.parts.filter((_, k) => k !== i) })}
+                  >
+                    빼기
+                  </button>
+                </fieldset>
+              ))}
+              <fieldset className="part">
+                <legend className="visually-hidden">기말고사</legend>
+                <p className="part-name">기말고사</p>
+                <NumberField label="비율 %" decimal nullable value={plan.final.weight} parse={parseScore} onCommit={weight => save({ final: { ...plan.final, weight } })} />
+                <NumberField label="만점" decimal nullable value={plan.final.max} parse={parseScore} onCommit={max => save({ final: { ...plan.final, max } })} />
               </fieldset>
-            ))}
-            <fieldset className="part">
-              <legend className="visually-hidden">기말고사</legend>
-              <p className="part-name">기말고사</p>
-              <NumberField label="비율 %" decimal nullable value={plan.final.weight} parse={parseScore} onCommit={weight => save({ final: { ...plan.final, weight } })} />
-              <NumberField label="만점" decimal nullable value={plan.final.max} parse={parseScore} onCommit={max => save({ final: { ...plan.final, max } })} />
-            </fieldset>
-            <button type="button" className="text" onClick={() => save({ parts: [...plan.parts, { name: '', weight: null, max: 100, score: null }] })}>
-              + 평가 추가
-            </button>
-          </div>
-          <div>
-            <p aria-live="polite">
-              {result.kind === 'ok' ? (
-                <>
-                  지금까지 확보한 점수 <b>{point(Math.floor(result.secured * 10 + 1e-6) / 10)}</b>
-                </>
-              ) : (
-                message(result)
-              )}
-            </p>
-            <table className="need">
-              <thead>
-                <tr>
-                  <th scope="col">성취도</th>
-                  <th scope="col">경계</th>
-                  <th scope="col">기말 필요 점수</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(['A', 'B', 'C', 'D'] as const).map((grade, i) => (
-                  <tr key={grade}>
-                    <th scope="row">{grade}</th>
-                    <td>
-                      <NumberField
-                        label={`${grade} 경계 점수`}
-                        decimal
-                        value={plan.cuts[i]}
-                        parse={parseScore}
-                        onCommit={cut => cut !== null && save({ cuts: plan.cuts.with(i, cut) as ExamPlan['cuts'] })}
-                      />
-                    </td>
-                    <td>
-                      <b>{result.kind === 'ok' ? need(result.rows[i]) : '–'}</b>
-                    </td>
+              <button type="button" className="text" onClick={() => save({ parts: [...plan.parts, { name: '', weight: null, max: 100, score: null }] })}>
+                + 평가 추가
+              </button>
+            </div>
+            <div>
+              <p aria-live="polite">
+                {result.kind === 'ok' ? (
+                  <>
+                    지금까지 확보한 점수 <b>{point(Math.floor(result.secured * 10 + 1e-6) / 10)}</b>
+                  </>
+                ) : (
+                  message(result)
+                )}
+              </p>
+              <table className="need">
+                <thead>
+                  <tr>
+                    <th scope="col">성취도</th>
+                    <th scope="col">경계</th>
+                    <th scope="col">기말 필요 점수</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="lead">
-              석차등급은 다른 학생의 점수에 달려 있어 예측하지 않아요. 경계 점수는 학교가 과목마다 다르게 정할 수 있어요.
-            </p>
+                </thead>
+                <tbody>
+                  {(['A', 'B', 'C', 'D'] as const).map((grade, i) => (
+                    <tr key={grade}>
+                      <th scope="row">{grade}</th>
+                      <td>
+                        <NumberField
+                          label={`${grade} 경계 점수`}
+                          decimal
+                          value={plan.cuts[i]}
+                          parse={parseScore}
+                          onCommit={cut => cut !== null && save({ cuts: plan.cuts.with(i, cut) as ExamPlan['cuts'] })}
+                        />
+                      </td>
+                      <td>
+                        <b>{result.kind === 'ok' ? need(result.rows[i]) : '–'}</b>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="lead">
+                석차등급은 다른 학생의 점수에 달려 있어 예측하지 않아요. 경계 점수는 학교가 과목마다 다르게 정할 수 있어요.
+              </p>
+            </div>
           </div>
-        </div>
+        </>
       )}
     </details>
   )

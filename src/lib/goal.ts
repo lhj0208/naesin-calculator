@@ -45,8 +45,8 @@ export interface Solved {
   remaining: number
   /** 예전에 적은 3학년 전체 학점을 썼으면 그 값 */
   wholeYear: number | null
-  /** 과목도 예상 학점도 없어 계산에서 빠진 마지막 학기 */
-  missing: GoalPlan['until'] | null
+  /** 과목도 예상 학점도 없어 계산에서 빠진 3학년 학기 */
+  missing: GoalPlan['until'][]
   /** 남은 학점이 모두 1등급일 때의 평균 */
   best: number | null
   result: Required | null
@@ -64,14 +64,13 @@ export function solveGoal(courses: Course[], goal: Goal, plan: GoalPlan): Solved
 
   const { credits, points } = totals(isFull ? courses : courses.filter(c => c.semester !== '3-2'))
   const all = credits + remaining
-  const isMissing = !isOldValue && (isFull ? s32.missing : s31.missing)
   return {
     early,
     s31: s31.credits,
     s32: isFull ? s32.credits : 0,
     remaining,
     wholeYear: isOldValue ? goal.thirdYearCredits : null,
-    missing: isMissing ? plan.until : null,
+    missing: isOldValue ? [] : [...(s31.missing ? (['3-1'] as const) : []), ...(isFull && s32.missing ? (['3-2'] as const) : [])],
     best: all === 0 ? null : (points + remaining) / all,
     result: goal.target === null ? null : requiredAverage({ credits, points, remaining, target: goal.target }),
   }

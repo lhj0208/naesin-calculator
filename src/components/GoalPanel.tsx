@@ -124,8 +124,8 @@ export function GoalPanel({ data, dispatch }: { data: AppData; dispatch: Dispatc
             </div>
           ))}
         </dl>
-        {missing === '3-1' && <p className="missing">3-1이 빠진 계산이에요. 3-1 예상 학점을 적어 주세요.</p>}
-        {missing === '3-2' && <p className="missing">3-2 성적이 아직 없어요. 3-2 예상 학점을 적으면 함께 계산해요.</p>}
+        {missing.includes('3-1') && <p className="missing">3-1이 빠진 계산이에요. 3-1 예상 학점을 적어 주세요.</p>}
+        {missing.includes('3-2') && <p className="missing">3-2 성적이 아직 없어요. 3-2 예상 학점을 적으면 함께 계산해요.</p>}
         {oldCredits !== null && (
           <p className="old-credits">
             {isFull

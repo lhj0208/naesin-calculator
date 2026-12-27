@@ -65,14 +65,14 @@ describe('목표 역산', () => {
 
   test('수시는 3-1까지다. 못 이룰 목표면 가장 좋은 평균을 알려준다', () => {
     const solved = solveGoal(courses, goal(1.5), plan({ credits31: 25 }))
-    expect(solved).toMatchObject({ early: 28, s31: 25, s32: 0, remaining: 53, missing: null })
+    expect(solved).toMatchObject({ early: 28, s31: 25, s32: 0, remaining: 53, missing: [] })
     expect(solved.result?.kind).toBe('impossible')
     expect(solved.best).toBeCloseTo(207 / 133, 9)
   })
 
   test('3-2까지면 두 학기의 예상 학점을 모두 쓴다', () => {
     const solved = solveGoal(courses, goal(1.5), plan({ until: '3-2', credits31: 25, credits32: 25 }))
-    expect(solved).toMatchObject({ s31: 25, s32: 25, remaining: 78, missing: null })
+    expect(solved).toMatchObject({ s31: 25, s32: 25, remaining: 78, missing: [] })
     expect(solved.result).toEqual({ kind: 'ok', value: expect.closeTo(83 / 78, 9) })
   })
 
@@ -86,16 +86,21 @@ describe('목표 역산', () => {
 
   test('예전에 적은 3학년 전체 학점은 3-2까지일 때만, 새 칸이 모두 비었을 때만 쓴다', () => {
     const old = goal(1.5, 50)
-    expect(solveGoal(courses, old, plan({ until: '3-2' }))).toMatchObject({ remaining: 78, wholeYear: 50, missing: null })
-    expect(solveGoal(courses, old, plan())).toMatchObject({ remaining: 28, wholeYear: null, missing: '3-1' })
-    expect(solveGoal(courses, old, plan({ until: '3-2', credits31: 25 }))).toMatchObject({ remaining: 53, wholeYear: null, missing: '3-2' })
+    expect(solveGoal(courses, old, plan({ until: '3-2' }))).toMatchObject({ remaining: 78, wholeYear: 50, missing: [] })
+    expect(solveGoal(courses, old, plan())).toMatchObject({ remaining: 28, wholeYear: null, missing: ['3-1'] })
+    expect(solveGoal(courses, old, plan({ until: '3-2', credits31: 25 }))).toMatchObject({ remaining: 53, wholeYear: null, missing: ['3-2'] })
   })
 
   test('마지막 학기의 학점을 모르면 빠진 학기를 알려준다', () => {
-    expect(solveGoal([], goal(null), plan())).toMatchObject({ remaining: 0, missing: '3-1', best: null, result: null })
-    expect(solveGoal([y3(25, 2)], goal(1.5), plan())).toMatchObject({ remaining: 0, missing: null })
-    expect(solveGoal([y3(25, 2)], goal(1.5), plan({ until: '3-2' })).missing).toBe('3-2')
-    expect(solveGoal([], goal(1.5), plan({ credits31: 0 })).missing).toBeNull()
+    expect(solveGoal([], goal(null), plan())).toMatchObject({ remaining: 0, missing: ['3-1'], best: null, result: null })
+    expect(solveGoal([y3(25, 2)], goal(1.5), plan())).toMatchObject({ remaining: 0, missing: [] })
+    expect(solveGoal([y3(25, 2)], goal(1.5), plan({ until: '3-2' })).missing).toEqual(['3-2'])
+    expect(solveGoal([], goal(1.5), plan({ credits31: 0 })).missing).toEqual([])
+  })
+
+  test('3-2까지인데 3-1을 모르면 그것도 알려준다', () => {
+    expect(solveGoal(courses, goal(1.5, 50), plan({ until: '3-2', credits32: 25 }))).toMatchObject({ s31: 0, s32: 25, wholeYear: null, missing: ['3-1'] })
+    expect(solveGoal(courses, goal(1.5), plan({ until: '3-2' })).missing).toEqual(['3-1', '3-2'])
   })
 
   test('미입력 4학점 과목에 등급을 넣으면 남은 학점이 4 줄어든다', () => {

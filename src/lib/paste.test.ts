@@ -63,6 +63,16 @@ describe('표 읽기', () => {
     ])
   })
 
+  test('엑셀에서 칸 안에 줄바꿈이 있어도 한 칸으로 읽는다', () => {
+    const { rows } = read('과목\t"학점\n(단위)"\t"석차\n등급"\t비고\n대수\t4\t1\t"그는 ""참""이라\n했다"\n물리학\t3\t2\t')
+    expect(rows).toMatchObject([{ name: '대수', credits: 4, grade: 1 }, { name: '물리학', credits: 3, grade: 2 }])
+    expect(rows).toHaveLength(2)
+  })
+
+  test('석차등급이 없다고 알려진 과목은 등급 칸이 비어 있어도 없음이다', () => {
+    expect(read('과목\t학점\t석차등급\n여행지리\t3\t\n대수\t4\t').rows.map(r => r.grade)).toEqual(['none', null])
+  })
+
   test('빈 글이나 표가 아닌 글에서는 과목을 찾지 않는다', () => {
     expect(read('').rows).toEqual([])
     expect(read('안녕하세요\n성적표입니다').rows).toEqual([])
@@ -105,6 +115,16 @@ describe('넣기 전 계획', () => {
     expect(next.extra.courses.a).toMatchObject({ achievement: 'B' })
     expect(next.extra.courses[next.courses[3].id]).toMatchObject({ kind: '공통', achievement: 'A' })
     expect(next.courses[2]).toBe(state.courses[2])
+  })
+
+  test('석차로 채워질 등급을 넣기 전에 보여준다', () => {
+    const rows = read('과목\t석차\t수강자수\n공통국어1\t12\t178\n공통수학1\t12\t178\n대수\t24\t230').rows
+    expect(planPaste(rows, courses, '1-1').map(i => [i.status, i.before, i.after])).toEqual([
+      ['fill', null, 1],
+      // 직접 고른 등급은 석차가 바꾸지 않는다
+      ['same', 3, 3],
+      ['add', null, 2],
+    ])
   })
 
   test('등급 없이 석차만 있으면 석차로 채운다', () => {
