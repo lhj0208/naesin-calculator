@@ -95,5 +95,12 @@ export function nineByAverage(avg: number | null): (Nine & { busanOnly: boolean 
   return { low: Math.min(gyeonggi, busan), high: Math.max(gyeonggi, busan), busanOnly: false }
 }
 
+/** 9등급제 컷에 해당하는 5등급 평균의 범위. 두 자료에 모두 있는 컷만 바꾼다 */
+export function fiveByNine(cut: number): { low: number; high: number } | null {
+  const [busan, gyeonggi] = [lookup(BUSAN, cut, 2, 0), lookup(GYEONGGI, cut, 1, 0)]
+  if (busan === null || gyeonggi === null) return null
+  return { low: Math.min(busan, gyeonggi), high: Math.max(busan, gyeonggi) }
+}
+
 /** 이 5등급 평균까지 받은 학생이 상위 몇 %인지. 부산 자료의 분포다 */
 export const topPercent = (avg: number): number | null => lookup(BUSAN, avg, 0, 1)

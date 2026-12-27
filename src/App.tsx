@@ -16,7 +16,8 @@ import { createDefaultData } from './lib/defaults'
 import { browserStorage, readView, writeView } from './lib/prefs'
 import { clearOwnKeys, COLLEGE_KEY, DATA_KEY, EXTRA_KEY, loadData } from './lib/storage'
 import type { AppData } from './lib/types'
-import { reducer } from './state'
+import { createSampleData } from './lib/sample'
+import { reducer, type Action } from './state'
 import { useTheme } from './theme'
 import { useNewVersion } from './useNewVersion'
 import { useRoute } from './useRoute'
@@ -96,6 +97,18 @@ export function App() {
     setTableNotice(false)
   }
 
+  /** 예시를 보는 동안에는 화면만 예시를 쓴다. 내 성적과 저장은 data가 그대로 맡는다 */
+  const [sample, setSample] = useState<AppData | null>(null)
+  const shown = sample ?? data
+  const act = sample ? (action: Action) => setSample(s => s && reducer(s, action)) : dispatch
+  const openSample = () => {
+    setSample(createSampleData())
+    window.scrollTo(0, 0)
+  }
+  const closeSample = () => {
+    setSample(null)
+    go({ tab: 'home', detail: null })
+  }
   const hasNewVersion = useNewVersion()
 
   const hasGrades = data.courses.some(isGraded)
@@ -142,6 +155,7 @@ export function App() {
 
   const replaceAll = (next: AppData) => {
     dispatch({ type: 'replace', data: next })
+    setSample(null)
     setCorruptReason(null)
     setCollegeReason(null)
     setExtraReason(null)
@@ -169,8 +183,16 @@ export function App() {
 
   return (
     <>
-      <TopBar tab={route.tab} data={data} onSettings={() => setSettingsOpen(true)} />
+      <TopBar tab={route.tab} data={shown} onSettings={() => setSettingsOpen(true)} />
       <main>
+        {sample && (
+          <p className="notice slim" role="status">
+            가상의 예시 성적이에요. 고쳐도 저장하지 않고, 내 성적은 그대로예요.
+            <button type="button" className="text" onClick={closeSample}>
+              예시 닫기
+            </button>
+          </p>
+        )}
         <KakaoNotice />
         {hasNewVersion && (
           <p className="notice slim" role="status">
@@ -209,19 +231,26 @@ export function App() {
         )}
         {/* 다른 탭을 보는 동안에도 고른 학기와 열어 둔 과목이 남도록 숨기기만 한다 */}
         <div hidden={route.tab !== 'home'}>
-          <Home data={data} dispatch={dispatch} go={go} onCloseTableNotice={tableNotice ? closeTableNotice : null} />
+          <Home
+            data={shown}
+            dispatch={act}
+            go={go}
+            onCloseTableNotice={tableNotice && !sample ? closeTableNotice : null}
+            onSample={openSample}
+          />
         </div>
         <div hidden={route.tab !== 'grades'}>
-          <CourseList courses={data.courses} extra={data.extra} dispatch={dispatch} confirm={setConfirmation} />
+          {/* 열어 둔 학기와 과목이 예시와 내 성적 사이에 섞이지 않게 새로 그린다 */}
+          <CourseList key={sample ? 'sample' : 'mine'} courses={shown.courses} extra={shown.extra} dispatch={act} confirm={setConfirmation} />
         </div>
         <div hidden={route.tab !== 'goal'}>
-          <GoalPanel data={data} dispatch={dispatch} />
-          <ScenarioPanel data={data} dispatch={dispatch} />
+          <GoalPanel data={shown} dispatch={act} />
+          <ScenarioPanel key={sample ? 'sample' : 'mine'} data={shown} dispatch={act} />
         </div>
         <div hidden={route.tab !== 'college'}>
           <CollegeTab
-            data={data}
-            dispatch={dispatch}
+            data={shown}
+            dispatch={act}
             confirm={setConfirmation}
             detail={route.detail}
             onOpen={id => go({ tab: 'college', detail: id })}

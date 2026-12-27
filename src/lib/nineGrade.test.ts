@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { NINE_TABLE_MIN, nineByAverage, nineByRank, topPercent } from './nineGrade'
+import { fiveByNine, NINE_TABLE_MIN, nineByAverage, nineByRank, topPercent } from './nineGrade'
 import { makeCourse } from './testCourse'
 
 describe('평균 기준', () => {
@@ -41,6 +41,21 @@ describe('평균 기준', () => {
 
   test('값이 없으면 null이다', () => {
     expect(nineByAverage(null)).toBeNull()
+  })
+})
+
+describe('9등급제 컷을 5등급 평균으로', () => {
+  test('두 자료의 값을 범위로 돌려준다', () => {
+    const five = fiveByNine(1.89)!
+    expect(five.low).toBeCloseTo(1.249, 3)
+    expect(five.high).toBeCloseTo(1.328, 3)
+    expect(fiveByNine(3.3)).toEqual({ low: 2, high: expect.closeTo(2.122, 3) })
+  })
+
+  test('한 자료에라도 없는 컷은 바꾸지 않는다', () => {
+    expect(fiveByNine(1.27)).toBeNull()
+    expect(fiveByNine(1.28)).toEqual({ low: 1, high: expect.closeTo(1.02, 2) })
+    expect(fiveByNine(7)).toBeNull()
   })
 })
 

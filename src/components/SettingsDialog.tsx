@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Theme } from '../theme'
 import { DataControls, type DataControlsProps } from './DataControls'
+import { LimitsDialog } from './LimitsDialog'
 import { ThemeToggle } from './ThemeToggle'
 
 interface Props extends DataControlsProps {
@@ -12,6 +13,7 @@ interface Props extends DataControlsProps {
 
 export function SettingsDialog({ open, onClose, theme, onTheme, ...data }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+  const [showingLimits, setShowingLimits] = useState(false)
 
   useEffect(() => {
     if (open) ref.current?.showModal()
@@ -38,6 +40,17 @@ export function SettingsDialog({ open, onClose, theme, onTheme, ...data }: Props
         <h3>화면 테마</h3>
         <ThemeToggle theme={theme} onChange={onTheme} />
         <DataControls {...data} />
+        <h3>안내</h3>
+        <div className="backup-buttons">
+          <button type="button" aria-haspopup="dialog" onClick={() => setShowingLimits(true)}>
+            이 계산기가 하지 않는 것
+          </button>
+          <a className="button" href="https://github.com/milky-cute/naesin-calculator/issues" target="_blank" rel="noreferrer">
+            의견 보내기
+          </a>
+        </div>
+        <p className="lead">의견은 깃허브에 누구나 볼 수 있게 올라가요. 성적이나 이름은 적지 마세요.</p>
+        <LimitsDialog open={showingLimits} onClose={() => setShowingLimits(false)} />
         <p className="license">
           글꼴 Pretendard는 SIL Open Font License 1.1을 따라요.{' '}
           <a href={`${import.meta.env.BASE_URL}pretendard-LICENSE.txt`}>라이선스 전문</a>

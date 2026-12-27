@@ -1,4 +1,6 @@
 import { average, SETS, type SetId } from '../lib/average'
+import { breakdown } from '../lib/breakdown'
+import { today } from '../lib/browser'
 import { formatAverage } from '../lib/format'
 import type { Course } from '../lib/types'
 
@@ -23,6 +25,7 @@ export function Ruler({ value, numbered = false }: { value: number | null; numbe
 /** 이미지로 저장하는 요약. 화면 밖에 그려 둔다 */
 export function Summary({ courses }: { courses: Course[] }) {
   const all = average(courses)
+  const semesters = breakdown(courses, 'semester').filter(s => s.value !== null)
   return (
     <section id="summary" aria-labelledby="summary-title">
       <div className="headline">
@@ -35,6 +38,7 @@ export function Summary({ courses }: { courses: Course[] }) {
           <p className="big">{formatAverage(all)}</p>
         )}
         <Ruler value={all} numbered />
+        <p className="summary-date">{today()} 기준, 5등급제 학점 가중평균</p>
       </div>
       <dl>
         {OTHERS.map(set => {
@@ -48,6 +52,16 @@ export function Summary({ courses }: { courses: Course[] }) {
           )
         })}
       </dl>
+      {semesters.length > 0 && (
+        <dl className="summary-semesters">
+          {semesters.map(({ label, value }) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{formatAverage(value)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   )
 }

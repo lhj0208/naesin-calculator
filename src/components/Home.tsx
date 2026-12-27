@@ -13,6 +13,7 @@ import { AverageDialog } from './AverageDialog'
 import { BreakdownChart } from './BreakdownChart'
 import { TrackLine } from './college/TrackLine'
 import { Info } from './Info'
+import { LimitsDialog } from './LimitsDialog'
 import { NineGradePanel } from './NineGradePanel'
 import { Ruler } from './Summary'
 import { TrendChart } from './TrendChart'
@@ -31,16 +32,19 @@ interface Props {
   go(route: Route): void
   /** 환산표가 바뀌어 숫자가 달라졌다는 안내. 닫지 않은 사람에게만 있다 */
   onCloseTableNotice: (() => void) | null
+  onSample(): void
 }
 
-export function Home({ data, dispatch, go, onCloseTableNotice }: Props) {
+export function Home({ data, dispatch, go, onCloseTableNotice, onSample }: Props) {
   const { courses, college } = data
   const isWide = useMinWidth(64)
   const picks = useRef<HTMLElement>(null)
   const [explaining, setExplaining] = useState(false)
+  const [showingLimits, setShowingLimits] = useState(false)
   if (!courses.some(isGraded)) {
     return (
       <div className="steps">
+        <p className="promise">가입·광고 없음, 성적은 이 기기에만</p>
         <h2>세 단계면 끝나요</h2>
         <ol>
           {STEPS.map(([title, body]) => (
@@ -53,6 +57,15 @@ export function Home({ data, dispatch, go, onCloseTableNotice }: Props) {
         <button type="button" className="primary" onClick={() => go({ tab: 'grades', detail: null })}>
           성적 넣기 시작
         </button>
+        <div className="start-more">
+          <button type="button" onClick={onSample}>
+            예시 성적으로 둘러보기
+          </button>
+        </div>
+        <button type="button" className="text limits" aria-haspopup="dialog" onClick={() => setShowingLimits(true)}>
+          이 계산기가 하지 않는 것
+        </button>
+        <LimitsDialog open={showingLimits} onClose={() => setShowingLimits(false)} />
       </div>
     )
   }
