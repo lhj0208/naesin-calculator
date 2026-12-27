@@ -117,7 +117,8 @@ small {
 
 button,
 input,
-select {
+select,
+textarea {
   min-width: 2.75rem;
   min-height: 2.75rem;
   font: inherit;
@@ -165,10 +166,17 @@ button:disabled:hover {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   padding: 0 0.625rem;
   background: var(--sheet);
+}
+
+textarea {
+  display: block;
+  padding: 0.5rem 0.625rem;
+  resize: vertical;
 }
 
 input::placeholder {
@@ -1102,6 +1110,61 @@ a.button:hover {
 
 .fill small {
   flex-basis: 100%;
+}
+
+/* 붙여넣기 */
+.column-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.found {
+  margin-top: 0.5rem;
+  font-weight: 650;
+}
+
+.preview {
+  margin-top: 0.5rem;
+}
+
+.preview li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.75rem;
+  padding: 0.25rem 0.5rem 0.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.preview li > .check {
+  grid-column: 1 / -1;
+  white-space: normal;
+}
+
+.preview li > span {
+  font-size: 0.9375rem;
+}
+
+.preview .ask {
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+}
+
+.preview .ask :is(small, .field > span) {
+  color: inherit;
+}
+
+.preview .ask :is(select, input) {
+  color: var(--ink);
+}
+
+.preview-fields {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
 }
 
 /* 목표 */

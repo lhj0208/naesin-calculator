@@ -1,5 +1,6 @@
 import { tracksOf } from './lib/college/data'
 import { EMPTY_COURSE_EXTRA, inferCourse } from './lib/courseInfo'
+import type { PasteItem } from './lib/paste'
 import { gradeToFill } from './lib/rankGrade'
 import type {
   AppData,
@@ -25,6 +26,8 @@ export type Action =
   | { type: 'addCourse'; semester: SemesterId; id?: string }
   | { type: 'updateCourse'; id: string; patch: Partial<Omit<Course, 'id'>> }
   | { type: 'removeCourse'; id: string }
+  /** 미리보기에서 고른 줄만 넣는다. 읽지 못한 칸은 원래 값을 지킨다 */
+  | { type: 'applyPaste'; semester: SemesterId; items: PasteItem[] }
   | { type: 'setCourseExtra'; id: string; patch: Partial<CourseExtra> }
   | { type: 'setExamPlan'; id: string; plan: ExamPlan }
   /** 이름이 한국사로 시작하는 과목을 비교용 평균에서 한꺼번에 빼거나 넣는다 */
@@ -83,22 +86,44 @@ const withCustom = (state: AppData, universityId: string, change: (custom: Custo
     ),
   })
 
+const newCourse = (semester: SemesterId, id: string = crypto.randomUUID()): Course => ({
+  id,
+  semester,
+  name: '',
+  group: '기타',
+  credits: 4,
+  grade: null,
+  rank: null,
+  tieCount: null,
+  headcount: null,
+})
+
+function pasteOne(state: AppData, { row, courseId }: PasteItem, semester: SemesterId): AppData {
+  const old = state.courses.find(c => c.id === courseId)
+  const base = old ?? { ...newCourse(semester), name: row.name, group: row.group ?? '기타' }
+  const hasRank = row.rank !== null
+  const merged: Course = {
+    ...base,
+    credits: row.credits ?? base.credits,
+    grade: row.grade ?? base.grade,
+    rank: hasRank ? row.rank : base.rank,
+    // 석차를 새로 읽었으면 예전 동점자 수를 섞지 않는다
+    tieCount: hasRank ? row.tieCount : base.tieCount,
+    headcount: row.headcount ?? base.headcount,
+  }
+  const course = { ...merged, grade: gradeToFill(merged) ?? merged.grade }
+  const next = { ...state, courses: old ? state.courses.map(c => (c === old ? course : c)) : [...state.courses, course] }
+  const patch: Partial<CourseExtra> = {}
+  if (row.achievement !== null) patch.achievement = row.achievement
+  const known = inferCourse(row.name)
+  if (known && !state.extra.courses[course.id]?.kind) patch.kind = known.kind
+  return Object.keys(patch).length === 0 ? next : withCourseExtra(next, course.id, patch)
+}
+
 export function reducer(state: AppData, action: Action): AppData {
   switch (action.type) {
-    case 'addCourse': {
-      const course: Course = {
-        id: action.id ?? crypto.randomUUID(),
-        semester: action.semester,
-        name: '',
-        group: '기타',
-        credits: 4,
-        grade: null,
-        rank: null,
-        tieCount: null,
-        headcount: null,
-      }
-      return { ...state, courses: [...state.courses, course] }
-    }
+    case 'addCourse':
+      return { ...state, courses: [...state.courses, newCourse(action.semester, action.id)] }
     case 'updateCourse':
       return { ...state, courses: state.courses.map(c => (c.id === action.id ? { ...c, ...action.patch } : c)) }
     case 'removeCourse':
@@ -111,6 +136,8 @@ export function reducer(state: AppData, action: Action): AppData {
           ? { ...state.extra, courses: without(state.extra.courses, action.id), exams: without(state.extra.exams, action.id) }
           : state.extra,
       }
+    case 'applyPaste':
+      return action.items.filter(item => item.include).reduce((next, item) => pasteOne(next, item, action.semester), state)
     case 'setCourseExtra':
       return withCourseExtra(state, action.id, action.patch)
     case 'setExamPlan':

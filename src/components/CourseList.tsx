@@ -11,6 +11,7 @@ import type { Confirmation } from './ConfirmDialog'
 import { CourseRow, type Expansion } from './CourseRow'
 import { Info } from './Info'
 import { NumberField } from './NumberField'
+import { PasteDialog } from './PasteDialog'
 import { SemesterTabs } from './SemesterTabs'
 
 interface Props {
@@ -28,6 +29,7 @@ export function CourseList({ courses, extra, dispatch: send, confirm }: Props) {
   const [expanded, setExpanded] = useState<({ id: string } & Expansion) | null>(null)
   const [headcount, setHeadcount] = useState<number | null>(null)
   const [filling, setFilling] = useState(false)
+  const [pasting, setPasting] = useState(false)
   const listed = courses.filter(c => c.semester === semester)
   const gradable = listed.filter(c => c.grade !== 'none')
   const graded = gradable.filter(isGraded).length
@@ -111,12 +113,16 @@ export function CourseList({ courses, extra, dispatch: send, confirm }: Props) {
         <button type="button" className="add" onClick={add}>
           {semester} 과목 추가
         </button>
+        <button type="button" aria-haspopup="dialog" onClick={() => setPasting(true)}>
+          표 붙여넣기
+        </button>
         {listed.length > 0 && (
           <button type="button" aria-expanded={filling} onClick={() => setFilling(!filling)}>
             수강자 수 한꺼번에
           </button>
         )}
       </div>
+      <PasteDialog open={pasting} onClose={() => setPasting(false)} courses={courses} semester={semester} dispatch={dispatch} />
       {filling && listed.length > 0 && (
         <form
           className="fill"
