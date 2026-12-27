@@ -1166,6 +1166,11 @@ a.button:hover {
   gap: 0.5rem;
 }
 
+.target {
+  display: grid;
+  gap: 0.5rem;
+}
+
 /* 목표 */
 .until {
   max-width: 20rem;
@@ -1475,7 +1480,24 @@ a.button:hover {
 }
 
 .line-cut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
   font-variant-numeric: tabular-nums;
+}
+
+.line-cut > span {
+  white-space: nowrap;
+}
+
+/* 앞 숫자가 비어도 5등급 컷이 세로로 맞는다 */
+.line-cut > span:first-child {
+  min-width: 4.5rem;
+}
+
+.five.mine,
+.five.mine small {
+  color: var(--accent);
 }
 
 small.mine {
@@ -1750,6 +1772,27 @@ small.mine {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.five-cut {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.five-cut > p {
+  padding-bottom: 1.375rem;
+}
+
+.five-cut p small {
+  display: block;
+}
+
+.five-cut .field {
+  flex: none;
+  width: 7rem;
 }
 
 .verdict-line {
@@ -2425,9 +2468,9 @@ dialog::backdrop {
 }
 
 /* 한 줄에 네 칸이 들어가는 폭 */
-@media (min-width: 48rem) {
+@media (min-width: 64rem) {
   .open {
-    grid-template-columns: minmax(0, 1fr) 6rem 9.75rem 9.5rem;
+    grid-template-columns: minmax(0, 1fr) 15.5rem 9.75rem 9.5rem;
     min-height: 2.5rem;
   }
 
@@ -2445,7 +2488,7 @@ dialog::backdrop {
 }
 
 /* 좁은 화면과, 상세 창이 자리를 차지한 노트북에서는 두 줄로 보인다 */
-@media (max-width: 47.99rem) {
+@media (max-width: 63.99rem) {
   .open {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.125rem 0.5rem;

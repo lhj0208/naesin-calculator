@@ -31,11 +31,16 @@ export interface Goal {
 /** 목표를 계산할 마지막 학기. 수시는 3-1까지 본다 */
 export type GoalUntil = '3-1' | '3-2'
 
+export type GoalScale = '5' | '9'
+
 export interface GoalPlan {
   until: GoalUntil
   /** 등급 없는 과목을 뺀 학기 전체의 예상 학점. null이면 표에 있는 과목만 센다 */
   credits31: number | null
   credits32: number | null
+  /** 목표 평균을 적는 등급제. 5면 Goal.target, 9면 target9를 쓴다. 옛 버전은 1~5만 읽으므로 9등급 값은 따로 둔다 */
+  scale: GoalScale
+  target9: number | null
 }
 
 export type CourseKind = '공통' | '일반' | '진로' | '융합' | '체육·예술' | '교양'
@@ -76,6 +81,8 @@ export interface Extra {
   criteria: Criterion[]
   /** 과목 id → 평가 */
   exams: Record<string, ExamPlan>
+  /** 전형 id → 내가 넣은 5등급제 컷(예측). 없으면 9등급 컷을 환산해 보여준다 */
+  cuts5: Record<string, number>
 }
 
 export type ExamArea = '국어' | '수학' | '영어' | '사회탐구' | '과학탐구' | '한국사'

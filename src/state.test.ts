@@ -67,7 +67,7 @@ test('목표를 일부만 고친다', () => {
 
 test('목표 기준과 예상 학점을 일부만 고치고, 받은 새 값으로 바꾼다', () => {
   const next = reducer(state, { type: 'setGoalPlan', patch: { credits31: 25 } })
-  expect(next.extra.goal).toEqual({ until: '3-1', credits31: 25, credits32: null })
+  expect(next.extra.goal).toEqual({ until: '3-1', credits31: 25, credits32: null, scale: '5', target9: null })
   expect(next.goal).toBe(state.goal)
   expect(reducer(next, { type: 'setExtra', extra: state.extra }).extra).toBe(state.extra)
 })
@@ -100,6 +100,16 @@ describe('과목 종류와 성취도', () => {
     const set = reducer(state, { type: 'setExamPlan', id: 'a', plan: createExamPlan() })
     expect(set.extra.exams).toEqual({ a: createExamPlan() })
     expect(reducer(set, { type: 'removeCourse', id: 'a' }).extra.exams).toEqual({})
+  })
+
+  test('전형마다 5등급 컷을 넣고 비우고, 전형이 목록에서 빠지면 함께 지운다', () => {
+    let s = reducer(reducer(state, { type: 'addUniversity', universityId: 'sogang' }), { type: 'addUniversity', universityId: 'ajou' })
+    s = reducer(s, { type: 'addCustomTrack', universityId: 'ajou', id: 'mine' })
+    s = reducer(reducer(s, { type: 'setCut5', id: 'sogang-1', cut: 1.1 }), { type: 'setCut5', id: 'mine', cut: 2 })
+    expect(s.extra.cuts5).toEqual({ 'sogang-1': 1.1, mine: 2 })
+    expect(reducer(s, { type: 'setCut5', id: 'mine', cut: null }).extra.cuts5).toEqual({ 'sogang-1': 1.1 })
+    expect(reducer(s, { type: 'removeCustomTrack', universityId: 'ajou', id: 'mine' }).extra.cuts5).toEqual({ 'sogang-1': 1.1 })
+    expect(reducer(s, { type: 'removeUniversity', universityId: 'sogang' }).extra.cuts5).toEqual({ mine: 2 })
   })
 
   test('내 기준을 더하고 고치고 지운다', () => {

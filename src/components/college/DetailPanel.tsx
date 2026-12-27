@@ -12,6 +12,8 @@ import type { Action } from '../../state'
 import { useMinWidth } from '../../useMinWidth'
 import type { Confirmation } from '../ConfirmDialog'
 import { Badge } from './Badge'
+import { parseTarget } from '../../lib/storage'
+import { NumberField } from '../NumberField'
 import { CustomFields } from './CustomFields'
 import { Scale } from './Scale'
 
@@ -86,16 +88,33 @@ export function DetailPanel({ item, data, dispatch, confirm, onClose, onGoal }: 
           </button>
         </div>
         <Scale view={view} />
+        <div className="five-cut">
+          <p>
+            5등급 컷 (예측) <b>{view.five ? `${view.five.isMine ? '' : '약 '}${formatRange(view.five)}` : '–'}</b>
+            <small>{view.five?.isMine ? '내가 넣은 값' : view.five ? '9등급 컷을 두 자료로 바꾼 값' : '바꿀 수 있는 9등급 컷이 없어요'}</small>
+          </p>
+          <NumberField
+            key={item.id}
+            label="직접 넣기"
+            hint="비우면 환산값"
+            decimal
+            nullable
+            value={data.extra.cuts5[item.id] ?? null}
+            parse={parseTarget}
+            onCommit={cut => dispatch({ type: 'setCut5', id: item.id, cut })}
+          />
+        </div>
         <p className="verdict-line">
           <Badge label={view.verdict} />
         </p>
         <Why view={view} isWholeAverage={item.kind === 'custom' || !item.track.subjects?.groups} />
         {item.type === '교과' && (
           <ToGoal
-            cut70={view.cut70}
+            five={view.five}
             data={data}
             onSend={target => {
               dispatch({ type: 'setGoal', patch: { target } })
+              dispatch({ type: 'setGoalPlan', patch: { scale: '5' } })
               onGoal()
             }}
           />
@@ -158,18 +177,15 @@ function Why({ view, isWholeAverage }: { view: TrackView; isWholeAverage: boolea
   )
 }
 
-function ToGoal({ cut70, data, onSend }: { cut70: number | null; data: AppData; onSend(target: number): void }) {
-  const goal = cutToGoal(cut70, data)
+function ToGoal({ five, data, onSend }: { five: TrackView['five']; data: AppData; onSend(target: number): void }) {
+  const goal = cutToGoal(five, data)
   if (goal === null) return null
-  const { five, target, solved } = goal
+  const { target, solved } = goal
   const { result, remaining, best, missing } = solved
   const until = data.extra.goal.until === '3-1' ? '수시(3-1까지)' : '3-2까지'
   return (
     <section className="to-goal">
       <h3>이 컷에 맞추려면</h3>
-      <p>
-        70% 컷 {particle(formatAverage(cut70), '은/는')} 5등급제로 <b>약 {particle(formatRange(five), '이에요/예요')}</b>.
-      </p>
       <p>
         {until} 기준으로{' '}
         {result?.kind === 'ok' && (

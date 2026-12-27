@@ -3,6 +3,7 @@ import { resolveBasis } from './basis'
 import { compareTrack, myNineGrade, type Comparison, type MyNineGrade } from './compare'
 import { extraCoursesOf, findUniversity, tracksOf, type Track } from './data'
 import { customMinimumLabel, minimumLabel, trackLabel, type MinimumTone, type ShortLabel, type VerdictTone } from './labels'
+import { fiveCutOf, type FiveCut } from './fiveCut'
 import type { Item } from './list'
 
 /** 목록의 한 줄과 상세 창이 함께 쓰는 값 */
@@ -19,6 +20,8 @@ export interface TrackView {
   average: number | null
   /** 한 줄에 보일 입결 하나 */
   cut: { label: '70%' | '평균'; value: number | null }
+  /** 5등급제 컷(예측). 9등급 컷이 없거나 바꿀 수 없으면 null */
+  five: FiveCut | null
   mine: MyNineGrade
   comparison: Comparison
   verdict: ShortLabel<VerdictTone>
@@ -41,6 +44,7 @@ export function viewItem(item: Item, data: AppData): TrackView {
       : myNineGrade(data.courses, item.track.subjects, basis, extraCoursesOf(item.id))
   const comparison = compareTrack({ type: item.type, cut70, average, basis, mine })
 
+  const cut: TrackView['cut'] = cut70 === null && average !== null ? { label: '평균', value: average } : { label: '70%', value: cut70 }
   const university = findUniversity(item.universityId)?.name ?? '목록에서 찾을 수 없는 대학'
   const units = new Set(tracksOf(item.universityId).map(unitOf))
   return {
@@ -62,7 +66,8 @@ export function viewItem(item: Item, data: AppData): TrackView {
     cut50,
     cut70,
     average,
-    cut: cut70 === null && average !== null ? { label: '평균', value: average } : { label: '70%', value: cut70 },
+    cut,
+    five: fiveCutOf(item.id, cut.value, data.extra.cuts5),
     mine,
     comparison,
     verdict: trackLabel(comparison),

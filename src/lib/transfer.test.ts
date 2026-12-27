@@ -52,6 +52,8 @@ test('예측, 목표, 성취도, 기말 계산, 대학 목록과 별이 같은 �
       { type: 'addUniversity', universityId: 'ajou' },
       { type: 'addCustomTrack', universityId: 'ajou', id: custom },
       { type: 'toggleStar', id: custom },
+      { type: 'setCut5', id: custom, cut: 2.1 },
+      { type: 'setCut5', id: 'sogang-1', cut: 1.1 },
       { type: 'setExam', area: '수학', grade: 2 },
       { type: 'setBasis', basis: 'rank' },
     ] as Parameters<typeof reducer>[1][]
@@ -60,12 +62,17 @@ test('예측, 목표, 성취도, 기말 계산, 대학 목록과 별이 같은 �
   const [a2, b2] = moved.courses.map(c => c.id)
   expect(moved.scenarios).toEqual({ A: { [b2]: 1 }, B: {} })
   expect(moved.goal).toEqual(data.goal)
-  expect(moved.extra).toEqual({ ...data.extra, courses: { [b2]: data.extra.courses[b] }, exams: { [a2]: createExamPlan() } })
   expect(moved.college.exam).toEqual(data.college.exam)
   expect(moved.college.basis).toBe('rank')
   const track = moved.college.list[0].custom[0]
   expect({ ...track, id: custom }).toEqual(data.college.list[0].custom[0])
   expect(moved.college.starred).toEqual([track.id])
+  expect(moved.extra).toEqual({
+    ...data.extra,
+    courses: { [b2]: data.extra.courses[b] },
+    exams: { [a2]: createExamPlan() },
+    cuts5: { [track.id]: 2.1, 'sogang-1': 1.1 },
+  })
   // 옮긴 것을 다시 옮겨도 같다
   expect(await roundTrip(moved)).toEqual(moved)
 })

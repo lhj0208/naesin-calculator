@@ -34,6 +34,8 @@ export type Action =
   /** 미리보기에서 고른 줄만 넣는다. 읽지 못한 칸은 원래 값을 지킨다 */
   | { type: 'applyPaste'; semester: SemesterId; items: PasteItem[] }
   | { type: 'setCourseExtra'; id: string; patch: Partial<CourseExtra> }
+  /** 전형의 5등급 컷(예측). null이면 비워 환산값으로 돌아간다 */
+  | { type: 'setCut5'; id: string; cut: number | null }
   | { type: 'setExamPlan'; id: string; plan: ExamPlan }
   /** 이름이 한국사로 시작하는 과목을 비교용 평균에서 한꺼번에 빼거나 넣는다 */
   | { type: 'excludeHistory'; excluded: boolean }
@@ -89,6 +91,13 @@ const withCollege = (state: AppData, patch: Partial<College>): AppData => ({
   ...state,
   college: { ...state.college, ...patch },
 })
+
+/** 목록에서 빠진 전형의 5등급 컷을 지운다 */
+function dropCuts5(state: AppData, gone: ReadonlySet<string>): AppData {
+  const { cuts5 } = state.extra
+  const left = Object.entries(cuts5).filter(([id]) => !gone.has(id))
+  return left.length === Object.keys(cuts5).length ? state : { ...state, extra: { ...state.extra, cuts5: Object.fromEntries(left) } }
+}
 
 const withCustom = (state: AppData, universityId: string, change: (custom: CustomTrack[]) => CustomTrack[]): AppData =>
   withCollege(state, {
@@ -153,6 +162,10 @@ export function reducer(state: AppData, action: Action): AppData {
       return action.items.filter(item => item.include).reduce((next, item) => pasteOne(next, item, action.semester), state)
     case 'setCourseExtra':
       return withCourseExtra(state, action.id, action.patch)
+    case 'setCut5': {
+      const { cuts5 } = state.extra
+      return { ...state, extra: { ...state.extra, cuts5: action.cut === null ? without(cuts5, action.id) : { ...cuts5, [action.id]: action.cut } } }
+    }
     case 'setExamPlan':
       return { ...state, extra: { ...state.extra, exams: { ...state.extra.exams, [action.id]: action.plan } } }
     case 'excludeHistory':
@@ -216,7 +229,7 @@ export function reducer(state: AppData, action: Action): AppData {
       const { list, starred } = state.college
       const custom = list.find(e => e.universityId === action.universityId)?.custom ?? []
       const gone = new Set([...tracksOf(action.universityId), ...custom].map(t => t.id))
-      return withCollege(state, {
+      return withCollege(dropCuts5(state, gone), {
         list: list.filter(e => e.universityId !== action.universityId),
         starred: starred.filter(id => !gone.has(id)),
       })
@@ -256,7 +269,7 @@ export function reducer(state: AppData, action: Action): AppData {
         custom.map(t => (t.id === action.id ? { ...t, ...action.patch } : t)),
       )
     case 'removeCustomTrack': {
-      const next = withCustom(state, action.universityId, custom => custom.filter(t => t.id !== action.id))
+      const next = withCustom(dropCuts5(state, new Set([action.id])), action.universityId, custom => custom.filter(t => t.id !== action.id))
       return withCollege(next, { starred: next.college.starred.filter(id => id !== action.id) })
     }
     case 'replaceGrades':

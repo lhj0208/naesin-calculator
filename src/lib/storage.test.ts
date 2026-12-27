@@ -36,7 +36,7 @@ const college: College = {
 }
 
 const extra: Extra = {
-  goal: { until: '3-2', credits31: 25, credits32: 0 },
+  goal: { until: '3-2', credits31: 25, credits32: 0, scale: '9', target9: 1.89 },
   courses: { b: { kind: '체육·예술', achievement: 'C', excluded: false }, a: { kind: null, achievement: null, excluded: true } },
   criteria: [
     { id: 'k1', name: '가상 기준', groups: ['국어', '수학'], weights: [20, 40, 40] },
@@ -49,6 +49,7 @@ const extra: Extra = {
       cuts: [90, 80, 70, 60],
     },
   },
+  cuts5: { 'konkuk-1': 1.25 },
 }
 
 const data: AppData = {
@@ -317,6 +318,24 @@ describe('셋째 칸', () => {
     expect(parseData(JSON.stringify(data))).toEqual({ ok: true, data })
     const { extra: _old, ...old } = data
     expect(parseData(JSON.stringify(old))).toEqual({ ok: true, data: { ...data, extra: createEmptyExtra() } })
+  })
+
+  test('목표 등급제와 5등급 컷이 생기기 전에 저장한 값도 읽는다', () => {
+    const { cuts5: _cuts5, ...rest } = extra
+    const { scale: _scale, target9: _target9, ...goal } = extra.goal
+    expect(parseExtra(JSON.stringify({ version: 1, ...rest, goal }))).toEqual({
+      ok: true,
+      extra: { ...extra, goal: { ...extra.goal, scale: '5', target9: null }, cuts5: {} },
+    })
+  })
+
+  test.each([
+    ['모르는 등급제', { goal: { ...extra.goal, scale: '7' } }],
+    ['9등급 목표가 범위 밖', { goal: { ...extra.goal, target9: 9.5 } }],
+    ['5등급 컷이 범위 밖', { cuts5: { x: 5.1 } }],
+    ['5등급 컷이 글자', { cuts5: { x: '1.2' } }],
+  ])('거절: %s', (_name, patch) => {
+    expect(parseExtra(JSON.stringify({ version: 1, ...extra, ...patch }))).toEqual({ ok: false, reason: expect.stringMatching(/[가-힣]/) })
   })
 
   test('예전 저장값을 열면 새 칸만 비어 있다', () => {

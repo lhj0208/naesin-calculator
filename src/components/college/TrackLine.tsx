@@ -1,6 +1,6 @@
 import type { Item } from '../../lib/college/list'
 import { viewItem } from '../../lib/college/view'
-import { formatAverage } from '../../lib/format'
+import { formatAverage, formatRange } from '../../lib/format'
 import type { AppData } from '../../lib/types'
 import { Badge } from './Badge'
 
@@ -35,7 +35,12 @@ export function TrackLine({ item, data, starred, withUniversity = false, selecte
           {view.isCustom && <small className="mine"> 내가 입력함</small>}
         </span>{' '}
         <span className="line-cut">
-          <small>{view.cut.label}</small> {formatAverage(view.cut.value)}
+          <span>
+            <small>9등급{view.cut.label === '평균' && ' 평균'}</small> {formatAverage(view.cut.value)}
+          </span>{' '}
+          <span className={view.five?.isMine ? 'five mine' : 'five'}>
+            <small>5등급</small> {view.five ? formatRange(view.five) : '–'}
+          </span>
         </span>{' '}
         <span className="line-verdict">
           <Badge label={view.verdict} />

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { earlyRemaining, requiredAverage, solveGoal, thirdYearRemaining } from './goal'
+import { earlyRemaining, goalTarget, requiredAverage, solveGoal, thirdYearRemaining } from './goal'
 import { makeCourse } from './testCourse'
 import type { GoalPlan, GradeValue } from './types'
 
@@ -31,6 +31,28 @@ describe('3학년 남은 학점', () => {
   })
 })
 
+describe('목표 평균의 등급제', () => {
+  const plan: GoalPlan = { until: '3-1', credits31: null, credits32: null, scale: '5', target9: 1.89 }
+  const goal = { target: 1.5, thirdYearCredits: null }
+
+  test('5등급제면 적은 값을 그대로 쓴다', () => {
+    expect(goalTarget(goal, plan)).toEqual({ target: 1.5, five: null, outOfTable: false })
+  })
+
+  test('9등급제면 두 자료로 바꾸고 더 엄격한 값으로 계산한다. 5등급 목표는 그대로 남는다', () => {
+    expect(goalTarget(goal, { ...plan, scale: '9' })).toEqual({
+      target: 1.25,
+      five: { low: expect.closeTo(1.249, 3), high: expect.closeTo(1.328, 3) },
+      outOfTable: false,
+    })
+  })
+
+  test('비었거나 두 자료에 없는 9등급이면 계산하지 않는다', () => {
+    expect(goalTarget(goal, { ...plan, scale: '9', target9: null })).toEqual({ target: null, five: null, outOfTable: false })
+    expect(goalTarget(goal, { ...plan, scale: '9', target9: 1.12 })).toEqual({ target: null, five: null, outOfTable: true })
+  })
+})
+
 describe('필요 평균', () => {
   const base = { credits: 50, points: 80, remaining: 25 }
 
@@ -54,7 +76,7 @@ describe('필요 평균', () => {
 })
 
 describe('목표 역산', () => {
-  const plan = (patch: Partial<GoalPlan> = {}): GoalPlan => ({ until: '3-1', credits31: null, credits32: null, ...patch })
+  const plan = (patch: Partial<GoalPlan> = {}): GoalPlan => ({ until: '3-1', credits31: null, credits32: null, scale: '5', target9: null, ...patch })
   const goal = (target: number | null, thirdYearCredits: number | null = null) => ({ target, thirdYearCredits })
   /** 80학점에 등급×학점의 합 154, 1·2학년에 남은 28학점 */
   const courses = [

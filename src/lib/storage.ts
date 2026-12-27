@@ -90,7 +90,11 @@ function readGoalPlan(v: unknown): GoalPlan {
     check(n === null || isInteger(n, 0), '3학년 예상 학점은 0 이상의 정수여야 해요.')
     return n
   }
-  return { until: v.until, credits31: credits('credits31'), credits32: credits('credits32') }
+  // 9등급제 목표가 생기기 전에 저장한 값에는 없다
+  const { scale = '5', target9 = null } = v
+  check(isOneOf(['5', '9'] as const, scale), '목표 등급제가 잘못됐어요.')
+  check(isCut(target9), '9등급제 목표는 1부터 9 사이의 숫자여야 해요.')
+  return { until: v.until, credits31: credits('credits31'), credits32: credits('credits32'), scale, target9 }
 }
 
 function readCourseExtra(v: unknown): CourseExtra {
@@ -137,6 +141,8 @@ function readExtra(v: unknown): Extra {
   check(isDict(v.courses), '과목 종류와 성취도를 읽을 수 없어요.')
   check(Array.isArray(v.criteria), '내 기준 목록이 없어요.')
   check(isDict(v.exams), '기말 계산에 넣은 값을 읽을 수 없어요.')
+  const { cuts5 = {} } = v
+  check(isDict(cuts5), '5등급 컷을 읽을 수 없어요.')
   const criteria = v.criteria.map(readCriterion)
   check(isUnique(criteria.map(c => c.id)), 'id가 같은 내 기준이 있어요.')
   return {
@@ -144,6 +150,12 @@ function readExtra(v: unknown): Extra {
     courses: Object.fromEntries(Object.entries(v.courses).map(([id, info]) => [id, readCourseExtra(info)])),
     criteria,
     exams: Object.fromEntries(Object.entries(v.exams).map(([id, plan]) => [id, readExamPlan(plan)])),
+    cuts5: Object.fromEntries(
+      Object.entries(cuts5).map(([id, cut]) => {
+        check(typeof cut === 'number' && cut >= 1 && cut <= 5, '5등급 컷은 1부터 5 사이의 숫자여야 해요.')
+        return [id, cut]
+      }),
+    ),
   }
 }
 

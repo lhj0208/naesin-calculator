@@ -1,4 +1,5 @@
 import { totals } from './average'
+import { fiveByNine } from './nineGrade'
 import type { Course, Goal, GoalPlan, SemesterId } from './types'
 
 const EPSILON = 1e-9
@@ -50,6 +51,24 @@ export interface Solved {
   /** 남은 학점이 모두 1등급일 때의 평균 */
   best: number | null
   result: Required | null
+}
+
+export interface GoalTarget {
+  /** 계산에 쓸 5등급제 목표 평균 */
+  target: number | null
+  /** 9등급제로 적었을 때 두 자료로 바꾼 5등급 범위 */
+  five: { low: number; high: number } | null
+  /** 9등급제로 적었는데 두 자료에 없는 값 */
+  outOfTable: boolean
+}
+
+/** 두 자료 중 더 엄격한 5등급 평균을 둘째 자리로 반올림한 목표 */
+export const strictTarget = ({ low }: { low: number }) => Math.round(low * 100) / 100
+
+export function goalTarget(goal: Goal, { scale, target9 }: GoalPlan): GoalTarget {
+  if (scale === '5') return { target: goal.target, five: null, outOfTable: false }
+  const five = target9 === null ? null : fiveByNine(target9)
+  return { target: five && strictTarget(five), five, outOfTable: target9 !== null && five === null }
 }
 
 export function solveGoal(courses: Course[], goal: Goal, plan: GoalPlan): Solved {

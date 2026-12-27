@@ -35,7 +35,11 @@ function pack({ courses, scenarios, goal, college, extra }: AppData) {
       list: college.list.map(e => ({ ...e, custom: e.custom.map(t => ({ ...t, id: trackIds.get(t.id) })) })),
       starred: college.starred.map(id => trackIds.get(id) ?? id),
     },
-    x: { ...extra, courses: rekey(extra.courses, courseIds), exams: rekey(extra.exams, courseIds) },
+    x: {
+      ...extra,
+      courses: rekey(extra.courses, courseIds), exams: rekey(extra.exams, courseIds),
+      cuts5: Object.fromEntries(Object.entries(extra.cuts5).map(([id, cut]) => [trackIds.get(id) ?? id, cut])),
+    },
   }
 }
 

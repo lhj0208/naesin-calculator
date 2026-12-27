@@ -1,8 +1,10 @@
-import type { Dispatch } from 'react'
-import { formatAverage } from '../lib/format'
-import { solveGoal, type Solved } from '../lib/goal'
-import { parseInteger, parseTarget } from '../lib/storage'
-import type { AppData, GoalUntil } from '../lib/types'
+import { useState, type Dispatch } from 'react'
+import { goalChoices } from '../lib/college/fiveCut'
+import { formatAverage, formatRange, particle } from '../lib/format'
+import { goalTarget, solveGoal, type Solved } from '../lib/goal'
+import { NINE_TABLE_MIN } from '../lib/nineGrade'
+import { parseCut, parseInteger, parseTarget } from '../lib/storage'
+import type { AppData, GoalScale, GoalUntil } from '../lib/types'
 import type { Action } from '../state'
 import { Info } from './Info'
 import { NumberField } from './NumberField'
@@ -10,6 +12,11 @@ import { NumberField } from './NumberField'
 const UNTILS: [GoalUntil, string][] = [
   ['3-1', '수시 (3-1까지)'],
   ['3-2', '3-2까지'],
+]
+
+const SCALES: [GoalScale, string][] = [
+  ['5', '5등급제'],
+  ['9', '9등급제'],
 ]
 
 const parseCredits = (text: string) => parseInteger(text, 0)
@@ -47,8 +54,16 @@ function Result({ result, remaining, best }: Solved) {
 
 export function GoalPanel({ data, dispatch }: { data: AppData; dispatch: Dispatch<Action> }) {
   const { courses, goal, extra } = data
-  const { until, credits31, credits32 } = extra.goal
-  const solved = solveGoal(courses, goal, extra.goal)
+  const { until, credits31, credits32, scale, target9 } = extra.goal
+  const { target, five, outOfTable } = goalTarget(goal, extra.goal)
+  const solved = solveGoal(courses, { ...goal, target }, extra.goal)
+  const written = scale === '5' ? goal.target : target9
+  const write = (value: number | null) =>
+    dispatch(scale === '5' ? { type: 'setGoal', patch: { target: value } } : { type: 'setGoalPlan', patch: { target9: value } })
+  const choices = goalChoices(data, scale)
+  /** 고른 뒤 숫자를 직접 고치면 대학 이름을 떼어 낸다 */
+  const [chosen, setChosen] = useState<string | null>(null)
+  const current = choices.find(c => c.id === chosen && c.value === written)
   const { early, s31, s32, wholeYear, missing } = solved
   const isFull = until === '3-2'
   const oldCredits = credits31 === null && credits32 === null ? goal.thirdYearCredits : null
@@ -69,6 +84,9 @@ export function GoalPanel({ data, dispatch }: { data: AppData; dispatch: Dispatc
             확인하세요.
           </p>
           <p>전 과목 평균이 목표에 닿으려면 남은 학점에서 받아야 하는 평균 등급을 계산해요.</p>
+          <p>
+            대학 입결은 9등급제 숫자예요. 9등급제를 고르면 두 자료의 환산표로 5등급으로 바꿔 계산해요. 필요한 평균은 늘 5등급제로 나와요.
+          </p>
           <p>1·2학년 남은 학점은 성적 탭에서 아직 등급을 넣지 않은 과목의 학점 합이에요.</p>
           <p>3-1과 3-2 예상 학점에는 그 학기 전체 학점을 적되, 등급이 나오지 않는 과목은 빼 주세요.</p>
         </Info>
@@ -86,15 +104,63 @@ export function GoalPanel({ data, dispatch }: { data: AppData; dispatch: Dispatc
         ))}
       </div>
       <div className="goal-inputs">
-        <NumberField
-          label="목표 평균"
-          hint="1부터 5 사이"
-          decimal
-          nullable
-          value={goal.target}
-          parse={parseTarget}
-          onCommit={target => dispatch({ type: 'setGoal', patch: { target } })}
-        />
+        <div className="target">
+          <div className="segmented" role="group" aria-label="목표 평균의 등급제">
+            {SCALES.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={scale === value}
+                onClick={() => dispatch({ type: 'setGoalPlan', patch: { scale: value } })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <NumberField
+            key={scale}
+            label={`목표 평균 (${scale}등급제)`}
+            hint={`1부터 ${scale} 사이`}
+            decimal
+            nullable
+            value={written}
+            parse={scale === '5' ? parseTarget : parseCut}
+            onCommit={write}
+          />
+          {choices.length > 0 ? (
+            <label className="field">
+              <span>내 대학의 컷에서 고르기</span>
+              <select
+                value={current?.id ?? ''}
+                onChange={e => {
+                  const choice = choices.find(c => c.id === e.target.value)
+                  if (!choice) return
+                  setChosen(choice.id)
+                  write(choice.value)
+                }}
+              >
+                <option value="">직접 쓰기</option>
+                {[true, false].map(isStarred => {
+                  const group = choices.filter(c => c.isStarred === isStarred)
+                  return (
+                    group.length > 0 && (
+                      <optgroup key={String(isStarred)} label={isStarred ? '관심 전형' : '내 대학'}>
+                        {group.map(c => (
+                          <option key={c.id} value={c.id}>
+                            {formatAverage(c.value)} {c.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  )
+                })}
+              </select>
+              <small>{scale === '5' ? '5등급 컷은 예측이에요' : '지난 입시의 9등급 입결이에요'}</small>
+            </label>
+          ) : (
+            <small>대학 탭에서 대학을 추가하면 그 컷을 골라 넣을 수 있어요.</small>
+          )}
+        </div>
         <NumberField
           label="3-1 예상 학점"
           hint="등급 없는 과목은 빼고"
@@ -115,7 +181,19 @@ export function GoalPanel({ data, dispatch }: { data: AppData; dispatch: Dispatc
         )}
       </div>
       <div className="goal-result" aria-live="polite">
-        <Result {...solved} />
+        {outOfTable ? (
+          <p className="empty">
+            이 9등급은 5등급으로 바꿀 수 없어요. {formatAverage(NINE_TABLE_MIN)}부터 6.93 사이로 넣어 주세요.
+          </p>
+        ) : (
+          <Result {...solved} />
+        )}
+        {five && target !== null && (
+          <p className="old-credits">
+            9등급 {particle(formatAverage(target9), '은/는')} 5등급으로 약 {particle(formatRange(five), '이에요/예요')}. 더 엄격한 {particle(formatAverage(target), '로/으로')}{' '}
+            계산했어요.
+          </p>
+        )}
         <dl>
           {terms.map(([label, credits]) => (
             <div key={label}>

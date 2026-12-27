@@ -28,6 +28,7 @@ test('조사한 전형', () => {
     detailUnit: null,
     isCustom: false,
     cut: { label: '70%', value: 1.53 },
+    five: { low: expect.closeTo(1.103, 3), high: expect.closeTo(1.146, 3), isMine: false },
     mine: { kind: 'ok', low: 2, high: 2 },
     verdict: { text: '부족' },
     minimum: { text: '최저 등급 입력' },
