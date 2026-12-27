@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Theme } from '../theme'
 import { DataControls, type DataControlsProps } from './DataControls'
 import { LimitsDialog } from './LimitsDialog'
+import { MovePanel } from './MovePanel'
 import { ThemeToggle } from './ThemeToggle'
 
 interface Props extends DataControlsProps {
@@ -9,9 +10,10 @@ interface Props extends DataControlsProps {
   onClose(): void
   theme: Theme
   onTheme(theme: Theme): void
+  onMoveIn(payload: string): void
 }
 
-export function SettingsDialog({ open, onClose, theme, onTheme, ...data }: Props) {
+export function SettingsDialog({ open, onClose, theme, onTheme, onMoveIn, ...data }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const [showingLimits, setShowingLimits] = useState(false)
 
@@ -40,6 +42,7 @@ export function SettingsDialog({ open, onClose, theme, onTheme, ...data }: Props
         <h3>화면 테마</h3>
         <ThemeToggle theme={theme} onChange={onTheme} />
         <DataControls {...data} />
+        <MovePanel data={data.data} onMoveIn={onMoveIn} />
         <h3>안내</h3>
         <div className="backup-buttons">
           <button type="button" aria-haspopup="dialog" onClick={() => setShowingLimits(true)}>

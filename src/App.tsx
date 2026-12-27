@@ -15,9 +15,11 @@ import { createAutosave } from './lib/autosave'
 import { keepStorage } from './lib/browser'
 import { createDefaultData } from './lib/defaults'
 import { browserStorage, readView, writeView } from './lib/prefs'
+import { routeHash } from './lib/route'
 import { clearOwnKeys, COLLEGE_KEY, DATA_KEY, EXTRA_KEY, loadData } from './lib/storage'
 import type { AppData } from './lib/types'
 import { createSampleData } from './lib/sample'
+import { decodeTransfer, transferIn } from './lib/transfer'
 import { reducer, type Action } from './state'
 import { useTheme } from './theme'
 import { useNewVersion } from './useNewVersion'
@@ -182,6 +184,50 @@ export function App() {
     replaceAll(next)
   }
 
+  /** 옮기기 결과. 확인하기 전에는 아무것도 바꾸지 않는다 */
+  const [moveMessage, setMoveMessage] = useState<string | null>(null)
+  const askMove = async (payload: string) => {
+    const moved = await decodeTransfer(payload)
+    if (!moved.ok) {
+      setSettingsOpen(false)
+      return setMoveMessage(`옮기지 못했어요. ${moved.reason} 지금 성적은 그대로예요.`)
+    }
+    const next = moved.data
+    const mine = latest.current.courses.filter(isGraded).length
+    setConfirmation({
+      title: `${next.courses.length}과목을 옮길까요?`,
+      body: `링크에 든 성적, 목표, 대학 ${next.college.list.length}곳으로 이 기기의 값을 모두 바꿔요.${
+        mine > 0 ? ` 지금 이 기기에 등급을 넣은 ${mine}과목은 사라져요. 필요하면 취소하고 먼저 내보내세요.` : ''
+      }`,
+      confirmLabel: '옮기기',
+      onConfirm: () => {
+        setSettingsOpen(false)
+        setMoveMessage(
+          importData(next) ? '성적을 옮겼어요.' : '옮기지 못했어요. 브라우저의 저장 공간이 모자라요. 지금 성적은 그대로예요.',
+        )
+      },
+    })
+  }
+
+  const latest = useRef(data)
+  const ask = useRef(askMove)
+  useEffect(() => {
+    latest.current = data
+    ask.current = askMove
+  })
+  useEffect(() => {
+    const open = () => {
+      const payload = transferIn(location.hash)
+      if (payload === null) return
+      // 취소해도 주소에 성적이 남지 않게 읽자마자 지운다
+      history.replaceState(null, '', routeHash({ tab: 'home', detail: null }))
+      void ask.current(payload)
+    }
+    open()
+    window.addEventListener('hashchange', open)
+    return () => window.removeEventListener('hashchange', open)
+  }, [])
+
   return (
     <>
       <TopBar tab={route.tab} data={shown} onSettings={() => setSettingsOpen(true)} />
@@ -191,6 +237,14 @@ export function App() {
             가상의 예시 성적이에요. 고쳐도 저장하지 않고, 내 성적은 그대로예요.
             <button type="button" className="text" onClick={closeSample}>
               예시 닫기
+            </button>
+          </p>
+        )}
+        {moveMessage !== null && (
+          <p className="notice slim" role="status">
+            {moveMessage}
+            <button type="button" className="text" onClick={() => setMoveMessage(null)}>
+              확인
             </button>
           </p>
         )}
@@ -270,6 +324,7 @@ export function App() {
         onClose={() => setSettingsOpen(false)}
         theme={theme}
         onTheme={setTheme}
+        onMoveIn={payload => void askMove(payload)}
         data={data}
         confirm={setConfirmation}
         onImport={importData}

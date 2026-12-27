@@ -124,7 +124,7 @@ export function DataControls({ data, confirm, onImport, onReset }: DataControlsP
           </p>
           <p>
             아이폰에서는 추가한 앱의 저장 칸이 사파리와 따로라서 처음에는 비어 있어요. 성적이 사라진 것이 아니에요. 추가하기 전에
-            내보내고, 앱에서 불러오세요.
+            아래의 "내 기기로 옮기기" 링크를 복사해 두고, 앱의 설정에 붙여 넣으세요.
           </p>
         </details>
       </div>
