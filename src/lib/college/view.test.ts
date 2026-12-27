@@ -13,7 +13,7 @@ const data = (patch: Partial<AppData['college']> = {}, courses = [makeCourse({ g
   courses,
   college: {
     ...base.college,
-    list: ['sogang', 'skku', 'hanyang', 'ajou'].map(universityId => ({ universityId, custom: universityId === 'ajou' ? [custom] : [] })),
+    list: ['sogang', 'skku', 'uos', 'ajou'].map(universityId => ({ universityId, custom: universityId === 'ajou' ? [custom] : [] })),
     ...patch,
   },
 })
@@ -40,7 +40,7 @@ test('모집단위가 여럿인 대학은 전형 줄에 모집단위를 붙인�
 })
 
 test('평균만 공개된 입결은 평균이라고 적는다', () => {
-  expect(view('hanyang-1')).toMatchObject({ cut: { label: '평균', value: 1.54 }, verdict: { text: '참고만' } })
+  expect(view('uos-1')).toMatchObject({ cut: { label: '평균', value: 1.72 }, verdict: { text: '참고만' } })
 })
 
 test('입결이 없으면 70% 칸이 비어 있다', () => {

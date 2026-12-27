@@ -147,7 +147,7 @@ export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose }:
       )}
 
       <div className="disclaimer">
-        <p>입결은 모두 과거 9등급제 숫자예요. 참고만 하고 지원 전 모집요강을 확인하세요.</p>
+        <p>지금은 물리학 계열만 들어 있어요. 입결은 모두 과거 9등급제 숫자이니 지원 전 모집요강을 확인하세요.</p>
         <Info label="판정 기준">
           <p className="popover-title">여유, 비슷, 부족은 어떻게 정하나요?</p>
           <p>
@@ -179,9 +179,9 @@ function UniversityGroup({ group, onAddCustom, children }: GroupProps) {
     <section className="group" aria-label={name}>
       <h3>
         {name} <small>{units.size === 1 ? [...units][0] : university?.region}</small>
-        {isUnresearched && (
+        {university !== undefined && (
           <button type="button" className="text" aria-label={`${name} 전형 직접 입력`} onClick={() => onAddCustom(entry.universityId)}>
-            전형 직접 입력
+            + 직접 입력
           </button>
         )}
       </h3>

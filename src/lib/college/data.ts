@@ -22,6 +22,8 @@ export interface Source {
   url: string
   landingUrl?: string
   checkedAt: string
+  /** 쪽이 없는 웹의 표. 이 출처의 입결만 쪽을 비울 수 있다 */
+  table?: boolean
 }
 
 /** '탐구'는 사회탐구와 과학탐구 중 더 좋은 등급이다 */
@@ -74,7 +76,7 @@ export interface Result {
   cut70: number | null
   average: number | null
   basis: string
-  page: number
+  page: number | null
   notes: string[]
 }
 
@@ -162,7 +164,8 @@ export function findProvenanceGaps(a: Admissions): string[] {
     if (t.type === '교과' && t.status === 'confirmed') need(t.subjects?.text && t.subjects.page, '반영 교과')
     if (t.result) {
       needSource(t.result.sourceId, '입결')
-      need(t.result.page && t.result.academicYear && t.result.gradeScale && t.result.basis, '입결의 쪽, 학년도, 등급제, 산출 기준')
+      need(t.result.page ?? a.sources[t.result.sourceId]?.table, '입결의 쪽')
+      need(t.result.academicYear && t.result.gradeScale && t.result.basis, '입결의 학년도, 등급제, 산출 기준')
       need(t.result.cut70 ?? t.result.average, '입결 값')
     }
     return gaps

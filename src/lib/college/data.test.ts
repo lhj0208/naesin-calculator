@@ -20,6 +20,7 @@ describe('출처 검사', () => {
     ['입결 출처의 학년도', (t, a) => (a.sources[t.result!.sourceId].academicYear = null as never)],
     ['입결 쪽', t => (t.result!.page = null as never)],
     ['전형 쪽', t => (t.page = null)],
+    ['쪽이 있는 자료를 표라고 속이지 않음', (t, a) => ((t.result!.page = null), (a.sources[t.result!.sourceId].table = false))],
     ['전형 학년도', t => (t.academicYear = null as never)],
     ['전형 확인일', t => (t.checkedAt = '')],
     ['최저 쪽', t => (t.minimum.page = null)],
@@ -54,6 +55,20 @@ describe('조사 자료', () => {
     expect(minimums('kaist')).toEqual(['unknown'])
     expect(minimums('gist')).toEqual(['unknown'])
     expect(tracksOf('ajou')).toEqual([])
+  })
+
+  test('어디가에서 확인한 고려대와 한양대 교과전형의 입결', () => {
+    expect(track('korea-1').result).toMatchObject({ cut50: 1.32, cut70: 1.35, academicYear: 2026, gradeScale: 9, page: null })
+    expect(track('hanyang-1').result).toMatchObject({ cut50: 1.53, cut70: 1.53, academicYear: 2026, gradeScale: 9, page: null })
+    expect(track('hanyang-1').result!.notes.join()).toContain('1.54')
+    for (const id of ['korea-1', 'hanyang-1']) expect(admissions.sources[track(id).result!.sourceId]).toMatchObject({ publisher: '대입정보포털 어디가', table: true })
+    // 판정할 수 있는 교과전형
+    expect(admissions.tracks.filter(t => t.type === '교과' && t.result?.cut70)).toHaveLength(10)
+  })
+
+  test('쪽 없이 받아들이는 출처는 웹의 표뿐이다', () => {
+    const noPage = admissions.tracks.filter(t => t.result && t.result.page === null)
+    expect(noPage.map(t => t.id)).toEqual(['korea-1', 'hanyang-1'])
   })
 
   test('한국사를 따로 반영하는 전형', () => {

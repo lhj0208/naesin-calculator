@@ -1326,16 +1326,18 @@ small.mine {
 
 .group h3 {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.5rem;
   min-width: 0;
-  padding: 0.5rem 0 0.25rem;
+  padding: 0.125rem 0;
   font-weight: 700;
 }
 
 .group h3 button {
   margin-left: auto;
+  font-size: 0.875rem;
   font-weight: 400;
+  white-space: nowrap;
 }
 
 .group > p {
@@ -2084,6 +2086,10 @@ dialog::backdrop {
 
   .star {
     min-height: 2.5rem;
+  }
+
+  .group h3 button {
+    min-height: 2.25rem;
   }
 }
 

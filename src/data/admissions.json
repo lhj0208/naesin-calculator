@@ -182,6 +182,24 @@
       "academicYear": 2026,
       "url": "https://admission.konkuk.ac.kr/bbs/admission/6290/1195099/artclView.do",
       "checkedAt": "2026-12-23"
+    },
+    "korea-2026-adiga": {
+      "kind": "result",
+      "publisher": "대입정보포털 어디가",
+      "title": "2026학년도 입시결과: 고려대학교",
+      "academicYear": 2026,
+      "url": "https://www.adiga.kr/ucp/cls/uni/classUnivAdmssPopup.do?ruCd=X&searchSyr=2026&slcnTypeCd=01&unvCd=0000069",
+      "checkedAt": "2026-12-27",
+      "table": true
+    },
+    "hanyang-2026-adiga": {
+      "kind": "result",
+      "publisher": "대입정보포털 어디가",
+      "title": "2026학년도 입시결과: 한양대학교",
+      "academicYear": 2026,
+      "url": "https://www.adiga.kr/ucp/cls/uni/classUnivAdmssPopup.do?ruCd=X&searchSyr=2026&slcnTypeCd=01&unvCd=0000203",
+      "checkedAt": "2026-12-27",
+      "table": true
     }
   },
   "tracks": [
@@ -413,14 +431,25 @@
         "page": 11,
         "notes": []
       },
-      "result": null,
+      "result": {
+        "sourceId": "korea-2026-adiga",
+        "academicYear": 2026,
+        "gradeScale": 9,
+        "track": "학생부교과:학교추천",
+        "unit": "물리학과",
+        "cut50": 1.32,
+        "cut70": 1.35,
+        "average": null,
+        "basis": "최종등록자의 환산등급(반영한 학생부 교과목의 평균등급)",
+        "page": null,
+        "notes": []
+      },
       "sourceId": "korea-2028",
       "page": 11,
-      "checkedAt": "2026-12-23",
+      "checkedAt": "2026-12-27",
       "status": "confirmed",
       "notes": [
-        "학교장 추천, 고교별 최대 12명",
-        "입결이 비어 있는 이유: 입학처의 수시 공지사항, 통합 공지사항, 지원율통계 메뉴에서 합격자 등급을 찾지 못했고, 어디가(adiga.kr)는 오류 페이지로 연결돼 확인하지 못함(2026-12-23)"
+        "학교장 추천, 고교별 최대 12명"
       ]
     },
     {
@@ -892,23 +921,23 @@
         "notes": []
       },
       "result": {
-        "sourceId": "hanyang-2026-result",
+        "sourceId": "hanyang-2026-adiga",
         "academicYear": 2026,
         "gradeScale": 9,
         "track": "학생부교과(추천형)",
         "unit": "물리학과",
-        "cut50": null,
-        "cut70": null,
-        "average": 1.54,
-        "basis": "최종등록자 내신등급 평균: 국어, 영어, 수학, 사회(한국사 포함), 과학",
-        "page": 5,
+        "cut50": 1.53,
+        "cut70": 1.53,
+        "average": null,
+        "basis": "최종등록자의 환산등급(반영한 학생부 교과목의 평균등급)",
+        "page": null,
         "notes": [
-          "입학처가 50%·70% 컷을 공개하지 않고 평균만 공개함"
+          "한양대학교 입학처가 공개한 최종등록자 평균은 1.54 (2026학년도 입시결과 5쪽)"
         ]
       },
       "sourceId": "hanyang-2028",
       "page": 13,
-      "checkedAt": "2026-12-23",
+      "checkedAt": "2026-12-27",
       "status": "confirmed",
       "notes": [
         "학교장 추천, 인원 제한 없음"
