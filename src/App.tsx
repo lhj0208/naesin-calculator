@@ -192,7 +192,7 @@ export function App() {
           <Home data={data} dispatch={dispatch} go={go} onCloseTableNotice={tableNotice ? closeTableNotice : null} />
         </div>
         <div hidden={route.tab !== 'grades'}>
-          <CourseList courses={data.courses} dispatch={dispatch} confirm={setConfirmation} />
+          <CourseList courses={data.courses} extra={data.extra} dispatch={dispatch} confirm={setConfirmation} />
         </div>
         <div hidden={route.tab !== 'goal'}>
           <GoalPanel data={data} dispatch={dispatch} />

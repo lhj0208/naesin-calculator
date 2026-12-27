@@ -1,25 +1,28 @@
 import { useState, type Dispatch } from 'react'
 import { average, isGraded } from '../lib/average'
+import { EMPTY_COURSE_EXTRA } from '../lib/courseInfo'
 import { formatAverage } from '../lib/format'
 import { browserStorage, readView, writeView } from '../lib/prefs'
 import { startSemester } from '../lib/semester'
 import { parseInteger } from '../lib/storage'
-import type { Course, SemesterId } from '../lib/types'
+import type { Course, Extra, SemesterId } from '../lib/types'
 import type { Action } from '../state'
 import type { Confirmation } from './ConfirmDialog'
 import { CourseRow, type Expansion } from './CourseRow'
+import { Info } from './Info'
 import { NumberField } from './NumberField'
 import { SemesterTabs } from './SemesterTabs'
 
 interface Props {
   courses: Course[]
+  extra: Extra
   dispatch: Dispatch<Action>
   confirm(confirmation: Confirmation): void
 }
 
 const parseCount = (text: string) => parseInteger(text, 1)
 
-export function CourseList({ courses, dispatch: send, confirm }: Props) {
+export function CourseList({ courses, extra, dispatch: send, confirm }: Props) {
   const [semester, setSemester] = useState(() => startSemester(courses, readView(browserStorage()).semester))
   /** 한 번에 한 과목만 펼친다 */
   const [expanded, setExpanded] = useState<({ id: string } & Expansion) | null>(null)
@@ -70,6 +73,18 @@ export function CourseList({ courses, dispatch: send, confirm }: Props) {
           <small>
             {graded}/{gradable.length}과목 입력
           </small>
+          <Info label="성적 넣는 법">
+            <p className="popover-title">무엇을 넣나요?</p>
+            <p>숫자는 순서로 정하는 석차등급이에요. "없음"은 석차등급이 나오지 않는 과목이고 평균에서 빠져요.</p>
+            <p>
+              체육·예술, 교양, 과학탐구실험, 사회·과학 융합선택(여행지리, 사회문제 탐구 등 9과목)이 "없음"이에요. 국어·수학·영어
+              융합선택은 석차등급이 나와요.
+            </p>
+            <p>
+              과목을 누르면 종류와 성취도를 넣을 수 있어요. 성취도는 점수로 정하는 A부터 E까지의 값이고, 체육·예술과 과학탐구실험은 A부터
+              C, 교양은 P예요. 지금은 기록만 하고 평균에는 쓰지 않아요.
+            </p>
+          </Info>
         </p>
       </div>
       {listed.length === 0 && <p className="empty">아직 과목이 없어요. 과목을 추가하고 등급을 골라 보세요.</p>}
@@ -78,10 +93,13 @@ export function CourseList({ courses, dispatch: send, confirm }: Props) {
           <CourseRow
             key={course.id}
             course={course}
+            info={extra.courses[course.id] ?? EMPTY_COURSE_EXTRA}
             expansion={expanded?.id === course.id ? expanded : null}
             onExpand={focus => setExpanded({ id: course.id, focus })}
             onCollapse={() => setExpanded(null)}
             onChange={patch => dispatch({ type: 'updateCourse', id: course.id, patch })}
+            onInfo={patch => dispatch({ type: 'setCourseExtra', id: course.id, patch })}
+            onNameDone={() => dispatch({ type: 'fillFromName', id: course.id })}
             isFirst={i === 0}
             isLast={i === listed.length - 1}
             onMove={delta => dispatch({ type: 'moveCourse', id: course.id, delta })}

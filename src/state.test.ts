@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { createDefaultData, createEmptyCollege, createEmptyExtra } from './lib/defaults'
+import { average } from './lib/average'
 import { makeCourse } from './lib/testCourse'
 import type { AppData } from './lib/types'
 import { reducer } from './state'
@@ -68,6 +69,37 @@ test('목표 기준과 예상 학점을 일부만 고치고, 받은 새 값으�
   expect(next.extra.goal).toEqual({ until: '3-1', credits31: 25, credits32: null })
   expect(next.goal).toBe(state.goal)
   expect(reducer(next, { type: 'setExtra', extra: state.extra }).extra).toBe(state.extra)
+})
+
+describe('과목 종류와 성취도', () => {
+  const info = { kind: '일반', achievement: 'A', excluded: false } as const
+
+  test('고친 과목만 바꾸고, 모두 비우면 값을 남기지 않는다', () => {
+    const set = reducer(state, { type: 'setCourseExtra', id: 'a', patch: { kind: '일반', achievement: 'A' } })
+    expect(set.extra.courses).toEqual({ a: info })
+    expect(set.courses).toBe(state.courses)
+    expect(reducer(set, { type: 'setCourseExtra', id: 'a', patch: { kind: null, achievement: null } }).extra.courses).toEqual({})
+  })
+
+  test('과목을 지우면 함께 지운다', () => {
+    const set = reducer(state, { type: 'setCourseExtra', id: 'a', patch: { kind: '일반', achievement: 'A' } })
+    expect(reducer(set, { type: 'removeCourse', id: 'a' }).extra.courses).toEqual({})
+    expect(reducer(set, { type: 'removeCourse', id: 'b' }).extra.courses).toEqual({ a: info })
+  })
+
+  test('이름을 보고 빈칸만 채운다. 평균은 바뀌지 않는다', () => {
+    const named = (patch: object): AppData => ({ ...state, courses: [state.courses[0], makeCourse({ id: 'x', name: '사회문제 탐구', group: '기타', ...patch })] })
+    const filled = reducer(named({}), { type: 'fillFromName', id: 'x' })
+    expect(filled.courses[1]).toMatchObject({ grade: 'none', group: '사회' })
+    expect(filled.extra.courses.x).toMatchObject({ kind: '융합' })
+    expect(average(filled.courses)).toBe(average([state.courses[0]]))
+    // 이미 고른 값은 그대로다
+    const chosen = reducer({ ...named({ grade: 2, group: '국어' }), extra: { ...state.extra, courses: { x: info } } }, { type: 'fillFromName', id: 'x' })
+    expect(chosen.courses[1]).toMatchObject({ grade: 2, group: '국어' })
+    expect(chosen.extra.courses.x).toEqual(info)
+    const other = named({ name: '물리학' })
+    expect(reducer(other, { type: 'fillFromName', id: 'x' })).toBe(other)
+  })
 })
 
 test('전체를 교체한다', () => {

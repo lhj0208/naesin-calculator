@@ -1,14 +1,17 @@
 import { createDefaultData, createEmptyCollege, createEmptyExtra } from './defaults'
 import {
+  ACHIEVEMENTS,
   EXAM_AREAS,
   GRADES,
   GROUPS,
+  KINDS,
   SEMESTERS,
   TRACK_TYPES,
   type AppData,
   type College,
   type CollegeEntry,
   type Course,
+  type CourseExtra,
   type CustomTrack,
   type ExamArea,
   type Extra,
@@ -88,9 +91,22 @@ function readGoalPlan(v: unknown): GoalPlan {
   return { until: v.until, credits31: credits('credits31'), credits32: credits('credits32') }
 }
 
+function readCourseExtra(v: unknown): CourseExtra {
+  check(isDict(v), '과목 종류와 성취도를 읽을 수 없어요.')
+  const { kind, achievement, excluded } = v
+  check(isOneOf([...KINDS, null], kind), '과목 종류가 잘못됐어요.')
+  check(isOneOf([...ACHIEVEMENTS, null], achievement), '성취도가 잘못됐어요.')
+  check(typeof excluded === 'boolean', '평균에서 뺀 과목 정보가 잘못됐어요.')
+  return { kind, achievement, excluded }
+}
+
 function readExtra(v: unknown): Extra {
   check(isDict(v), '더 적은 정보를 읽을 수 없어요.')
-  return { goal: readGoalPlan(v.goal) }
+  check(isDict(v.courses), '과목 종류와 성취도를 읽을 수 없어요.')
+  return {
+    goal: readGoalPlan(v.goal),
+    courses: Object.fromEntries(Object.entries(v.courses).map(([id, info]) => [id, readCourseExtra(info)])),
+  }
 }
 
 const isCut = (v: unknown): v is number | null => v === null || (typeof v === 'number' && v >= 1 && v <= 9)

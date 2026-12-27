@@ -1,7 +1,19 @@
 import { useEffect, useRef } from 'react'
 import { CUTS5, gradeFromRank, gradeToFill, parseRank, rankStatus } from '../lib/rankGrade'
 import { parseInteger } from '../lib/storage'
-import { GRADES, GROUPS, type Course, type Grade5, type GradeValue, type SubjectGroup } from '../lib/types'
+import { achievementsFor, inferCourse } from '../lib/courseInfo'
+import {
+  GRADES,
+  GROUPS,
+  KINDS,
+  type Achievement,
+  type Course,
+  type CourseExtra,
+  type CourseKind,
+  type Grade5,
+  type GradeValue,
+  type SubjectGroup,
+} from '../lib/types'
 import { CreditsField } from './CreditsField'
 import { NumberField } from './NumberField'
 import { RankTable } from './RankTable'
@@ -13,10 +25,14 @@ export interface Expansion {
 
 interface Props {
   course: Course
+  info: CourseExtra
   expansion: Expansion | null
   onExpand(focus: Expansion['focus']): void
   onCollapse(): void
   onChange(patch: Partial<Omit<Course, 'id'>>): void
+  onInfo(patch: Partial<CourseExtra>): void
+  /** 과목명을 고치고 칸을 벗어났을 때 */
+  onNameDone(): void
   isFirst: boolean
   isLast: boolean
   onMove(delta: -1 | 1): void
@@ -27,9 +43,24 @@ const CHOICES: Exclude<GradeValue, null>[] = [...GRADES, 'none']
 const parseCount = (text: string) => parseInteger(text, 1)
 const parseRankOnly = (text: string) => parseRank(text)?.rank ?? null
 
-export function CourseRow({ course, expansion, onExpand, onCollapse, onChange, isFirst, isLast, onMove, onRemove }: Props) {
+export function CourseRow({
+  course,
+  info,
+  expansion,
+  onExpand,
+  onCollapse,
+  onChange,
+  onInfo,
+  onNameDone,
+  isFirst,
+  isLast,
+  onMove,
+  onRemove,
+}: Props) {
   const label = course.name || '이름 없는 과목'
   const more = useRef<HTMLDivElement>(null)
+  const nameBefore = useRef(course.name)
+  const achievements = achievementsFor(course.name, info.kind)
   const hasRank = !['empty', 'incomplete'].includes(rankStatus(course))
 
   useEffect(() => {
@@ -93,7 +124,52 @@ export function CourseRow({ course, expansion, onExpand, onCollapse, onChange, i
         <div className="course-more" ref={more}>
           <label className="field wide">
             <span>과목명</span>
-            <input type="text" name="name" value={course.name} onChange={e => onChange({ name: e.target.value })} />
+            <input
+              type="text"
+              name="name"
+              value={course.name}
+              onFocus={() => {
+                nameBefore.current = course.name
+              }}
+              onChange={e => onChange({ name: e.target.value })}
+              onBlur={() => {
+                if (course.name !== nameBefore.current && inferCourse(course.name)) onNameDone()
+              }}
+            />
+          </label>
+          <label className="field">
+            <span>교과군</span>
+            <select value={course.group} onChange={e => onChange({ group: e.target.value as SubjectGroup })}>
+              {GROUPS.map(g => (
+                <option key={g}>{g}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>과목 종류</span>
+            <select
+              value={info.kind ?? ''}
+              onChange={e => {
+                const kind = (e.target.value || null) as CourseKind | null
+                const isAllowed = info.achievement !== null && achievementsFor(course.name, kind).includes(info.achievement)
+                onInfo({ kind, achievement: isAllowed ? info.achievement : null })
+              }}
+            >
+              <option value="">모름</option>
+              {KINDS.map(k => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>성취도</span>
+            <select value={info.achievement ?? ''} onChange={e => onInfo({ achievement: (e.target.value || null) as Achievement | null })}>
+              <option value="">–</option>
+              {/* 과목 이름을 고쳐 범위가 바뀌어도 이미 넣은 값은 보인다 */}
+              {[...new Set([...achievements, ...(info.achievement ? [info.achievement] : [])])].map(a => (
+                <option key={a}>{a}</option>
+              ))}
+            </select>
           </label>
           <NumberField
             label="석차"
@@ -124,14 +200,6 @@ export function CourseRow({ course, expansion, onExpand, onCollapse, onChange, i
             onCommit={headcount => onChange({ headcount })}
             onDone={() => settle()}
           />
-          <label className="field">
-            <span>교과군</span>
-            <select value={course.group} onChange={e => onChange({ group: e.target.value as SubjectGroup })}>
-              {GROUPS.map(g => (
-                <option key={g}>{g}</option>
-              ))}
-            </select>
-          </label>
           <RankTable course={course} />
           <div className="course-actions">
             <button type="button" className="text move" disabled={isFirst} aria-label={`${label} 위로`} onClick={() => move(-1)}>
@@ -146,6 +214,7 @@ export function CourseRow({ course, expansion, onExpand, onCollapse, onChange, i
           </div>
         </div>
       )}
+      {course.grade === 'none' && expansion && <p className="rank-result">석차등급이 나오지 않는 과목이라 평균에서 뺐어요.</p>}
       <RankResult course={course} expanded={expansion !== null} onApply={grade => onChange({ grade })} />
     </li>
   )
@@ -161,6 +230,7 @@ interface RankResultProps {
 function RankResult({ course, expanded, onApply }: RankResultProps) {
   const { rank, tieCount, headcount } = course
   const status = rankStatus(course)
+  if (course.grade === 'none' && status === 'empty') return null
   if (status === 'empty') return expanded ? <p className="rank-result">석차는 12(3)처럼 넣어도 돼요. 동점자 수는 나를 포함한 수예요. 비우면 1명이에요.</p> : null
   if (status === 'invalid') return <p className="rank-result error">석차와 동점자 수가 수강자 수보다 커요</p>
   if (status === 'incomplete' || rank === null || headcount === null) {

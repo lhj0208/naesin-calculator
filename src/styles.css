@@ -1988,7 +1988,12 @@ dialog::backdrop {
   }
 
   .course-more {
-    grid-template-columns: 2fr repeat(4, 1fr) auto;
+    grid-template-columns: 2fr repeat(3, 1fr);
+  }
+
+  /* 석차 세 칸은 종류 세 칸 바로 아래에 놓는다 */
+  .course-more > .field:nth-child(5) {
+    grid-column: 2;
   }
 
   .rank-result {

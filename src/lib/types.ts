@@ -38,9 +38,22 @@ export interface GoalPlan {
   credits32: number | null
 }
 
+export type CourseKind = '공통' | '일반' | '진로' | '융합' | '체육·예술' | '교양'
+/** P는 교양 과목을 이수했다는 뜻이다 */
+export type Achievement = 'A' | 'B' | 'C' | 'D' | 'E' | 'P'
+
+export interface CourseExtra {
+  kind: CourseKind | null
+  achievement: Achievement | null
+  /** 비교용 평균에서 뺀다. 전 과목 평균, 목표, 9등급 환산, 대학 판정은 바꾸지 않는다 */
+  excluded: boolean
+}
+
 /** 공개된 옛 버전이 모르는 값. 옛 탭이 성적을 고칠 때 지워지지 않게 성적 칸과 따로 저장한다 */
 export interface Extra {
   goal: GoalPlan
+  /** 과목 id → 값. 아무것도 넣지 않은 과목은 없다 */
+  courses: Record<string, CourseExtra>
 }
 
 export type ExamArea = '국어' | '수학' | '영어' | '사회탐구' | '과학탐구' | '한국사'
@@ -93,6 +106,8 @@ export type Grades = Pick<AppData, 'courses' | 'scenarios' | 'goal'>
 
 export const SEMESTERS: readonly SemesterId[] = ['1-1', '1-2', '2-1', '2-2', '3-1', '3-2']
 export const GROUPS: readonly SubjectGroup[] = ['국어', '수학', '영어', '사회', '과학', '기타']
+export const KINDS: readonly CourseKind[] = ['공통', '일반', '진로', '융합', '체육·예술', '교양']
+export const ACHIEVEMENTS: readonly Achievement[] = ['A', 'B', 'C', 'D', 'E', 'P']
 export const EXAM_AREAS: readonly ExamArea[] = ['국어', '수학', '영어', '사회탐구', '과학탐구', '한국사']
 export const TRACK_TYPES: readonly TrackType[] = ['교과', '종합', '과기원']
 export const GRADES: readonly Grade5[] = [1, 2, 3, 4, 5]

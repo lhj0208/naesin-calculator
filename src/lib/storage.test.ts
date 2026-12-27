@@ -35,7 +35,10 @@ const college: College = {
   starred: ['c1', 'yonsei-1'],
 }
 
-const extra: Extra = { goal: { until: '3-2', credits31: 25, credits32: 0 } }
+const extra: Extra = {
+  goal: { until: '3-2', credits31: 25, credits32: 0 },
+  courses: { b: { kind: '체육·예술', achievement: 'C', excluded: false }, a: { kind: null, achievement: null, excluded: true } },
+}
 
 const data: AppData = {
   version: 2,
@@ -305,12 +308,25 @@ describe('셋째 칸', () => {
     expect(parseData(JSON.stringify(old))).toEqual({ ok: true, data: { ...data, extra: createEmptyExtra() } })
   })
 
+  test('예전 저장값을 열면 새 칸만 비어 있다', () => {
+    const loaded = loadData(makeStorage({ [DATA_KEY]: JSON.stringify(v1) }))
+    expect(loaded).toMatchObject({ kind: 'ok', data: { courses: data.courses, extra: { courses: {} } } })
+  })
+
+  test.each([
+    ['모르는 종류', { a: { kind: '심화', achievement: null, excluded: false } }],
+    ['모르는 성취도', { a: { kind: null, achievement: 'F', excluded: false } }],
+    ['빼기가 참거짓이 아님', { a: { kind: null, achievement: null, excluded: 1 } }],
+  ])('거절: %s', (_name, courses) => {
+    expect(parseExtra(JSON.stringify({ version: 1, ...extra, courses }))).toEqual({ ok: false, reason: expect.stringMatching(/[가-힣]/) })
+  })
+
   test.each([
     ['모르는 기준', { until: '4-1', credits31: null, credits32: null }],
     ['음수 학점', { until: '3-1', credits31: -1, credits32: null }],
     ['소수 학점', { until: '3-1', credits31: null, credits32: 1.5 }],
     ['목표 기준이 없음', undefined],
   ])('거절: %s', (_name, goal) => {
-    expect(parseExtra(JSON.stringify({ version: 1, goal }))).toEqual({ ok: false, reason: expect.stringMatching(/[가-힣]/) })
+    expect(parseExtra(JSON.stringify({ version: 1, ...extra, goal }))).toEqual({ ok: false, reason: expect.stringMatching(/[가-힣]/) })
   })
 })

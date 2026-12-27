@@ -1,10 +1,12 @@
 import { tracksOf } from './lib/college/data'
+import { EMPTY_COURSE_EXTRA, inferCourse } from './lib/courseInfo'
 import { gradeToFill } from './lib/rankGrade'
 import type {
   AppData,
   College,
   CollegeEntry,
   Course,
+  CourseExtra,
   CustomTrack,
   ExamArea,
   Extra,
@@ -12,7 +14,6 @@ import type {
   GoalPlan,
   Grade5,
   Grades,
-  Overrides,
   ScenarioId,
   SemesterId,
 } from './lib/types'
@@ -22,6 +23,9 @@ export type Action =
   | { type: 'addCourse'; semester: SemesterId; id?: string }
   | { type: 'updateCourse'; id: string; patch: Partial<Omit<Course, 'id'>> }
   | { type: 'removeCourse'; id: string }
+  | { type: 'setCourseExtra'; id: string; patch: Partial<CourseExtra> }
+  /** 이름으로 알 수 있는 과목이면 비어 있는 칸만 채운다 */
+  | { type: 'fillFromName'; id: string }
   /** 그 학기에서 수강자 수가 빈 과목만 채운다. 석차등급이 없는 과목은 건너뛴다 */
   | { type: 'fillHeadcount'; semester: SemesterId; headcount: number }
   /** 같은 학기 안에서 한 칸 옮긴다 */
@@ -44,9 +48,17 @@ export type Action =
   | { type: 'setExtra'; extra: Extra }
   | { type: 'replace'; data: AppData }
 
-function without(overrides: Overrides, id: string): Overrides {
-  const { [id]: _, ...rest } = overrides
+function without<T>(record: Record<string, T>, id: string): Record<string, T> {
+  const { [id]: _, ...rest } = record
   return rest
+}
+
+/** 모두 비었으면 값을 남기지 않는다 */
+function withCourseExtra(state: AppData, id: string, patch: Partial<CourseExtra>): AppData {
+  const { courses } = state.extra
+  const next = { ...(courses[id] ?? EMPTY_COURSE_EXTRA), ...patch }
+  const isEmpty = next.kind === null && next.achievement === null && !next.excluded
+  return { ...state, extra: { ...state.extra, courses: isEmpty ? without(courses, id) : { ...courses, [id]: next } } }
 }
 
 const withCollege = (state: AppData, patch: Partial<College>): AppData => ({
@@ -84,7 +96,24 @@ export function reducer(state: AppData, action: Action): AppData {
         ...state,
         courses: state.courses.filter(c => c.id !== action.id),
         scenarios: { A: without(state.scenarios.A, action.id), B: without(state.scenarios.B, action.id) },
+        extra: Object.hasOwn(state.extra.courses, action.id)
+          ? { ...state.extra, courses: without(state.extra.courses, action.id) }
+          : state.extra,
       }
+    case 'setCourseExtra':
+      return withCourseExtra(state, action.id, action.patch)
+    case 'fillFromName': {
+      const course = state.courses.find(c => c.id === action.id)
+      const known = course && inferCourse(course.name)
+      if (!known) return state
+      const filled: Course = {
+        ...course,
+        group: course.group === '기타' ? known.group : course.group,
+        grade: course.grade ?? 'none',
+      }
+      const next = { ...state, courses: state.courses.map(c => (c === course ? filled : c)) }
+      return state.extra.courses[course.id]?.kind ? next : withCourseExtra(next, course.id, { kind: known.kind })
+    }
     case 'fillHeadcount':
       return {
         ...state,
