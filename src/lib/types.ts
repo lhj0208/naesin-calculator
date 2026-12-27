@@ -55,7 +55,7 @@ export type Basis = 'average' | 'rank'
 export interface College {
   /** 배열 순서가 화면 순서다 */
   list: CollegeEntry[]
-  /** auto는 석차를 넣은 과목이 있으면 석차, 없으면 평균 */
+  /** auto는 학점의 80% 이상에 석차가 있으면 석차, 모자라면 평균 */
   basis: Basis | 'auto'
   /** 수능 예상 등급 1~9 */
   exam: Record<ExamArea, number | null>

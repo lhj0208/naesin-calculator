@@ -2,16 +2,35 @@ import { describe, expect, test } from 'vitest'
 import { average } from '../average'
 import { nineByAverage, nineByRank } from '../nineGrade'
 import { makeCourse } from '../testCourse'
-import { overallNine, resolveBasis } from './basis'
+import { overallNine, rankNote, resolveBasis } from './basis'
 
 const plain = makeCourse({ credits: 4, grade: 2 })
 const ranked = makeCourse({ credits: 4, grade: 1, rank: 8, headcount: 200 })
 
 describe('자동 기준', () => {
-  test('석차로 환산할 수 있는 과목이 하나라도 있으면 석차, 없으면 평균', () => {
-    expect(resolveBasis([plain, ranked], 'auto')).toBe('rank')
+  const rankedOf = (used: number, total: number) =>
+    Array.from({ length: total }, (_, i) => (i < used ? { ...ranked, id: `r${i}` } : { ...plain, id: `p${i}` }))
+
+  test('등급이 있는 과목 학점의 80% 이상에 석차가 있을 때만 석차다', () => {
+    expect(resolveBasis(rankedOf(1, 20), 'auto')).toBe('average')
+    expect(resolveBasis(rankedOf(15, 20), 'auto')).toBe('average')
+    expect(resolveBasis(rankedOf(16, 20), 'auto')).toBe('rank')
+    expect(resolveBasis([ranked], 'auto')).toBe('rank')
     expect(resolveBasis([plain], 'auto')).toBe('average')
     expect(resolveBasis([], 'auto')).toBe('average')
+  })
+
+  test('과목 수가 아니라 학점으로 센다', () => {
+    expect(resolveBasis([{ ...ranked, credits: 8 }, { ...plain, credits: 2 }], 'auto')).toBe('rank')
+    expect(resolveBasis([{ ...ranked, credits: 1 }, { ...ranked, credits: 1 }, plain], 'auto')).toBe('average')
+  })
+
+  test('석차가 모자라 평균 기준을 쓰면 이유를 알린다', () => {
+    expect(rankNote(rankedOf(1, 20), 'auto')).toBe('석차가 1/20과목뿐이라 평균 기준으로 보여 줘요')
+    expect(rankNote(rankedOf(16, 20), 'auto')).toBeNull()
+    expect(rankNote([plain], 'auto')).toBeNull()
+    expect(rankNote(rankedOf(1, 20), 'average')).toBeNull()
+    expect(rankNote(rankedOf(1, 20), 'rank')).toBeNull()
   })
 
   test('석차가 미완성이거나 잘못됐거나, 등급이 없는 과목의 석차는 세지 않는다', () => {

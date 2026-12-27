@@ -1,11 +1,23 @@
-import { average, isGraded } from '../average'
+import { average, isGraded, totals } from '../average'
 import { nineByAverage, nineByRank } from '../nineGrade'
+import { rankStatus } from '../rankGrade'
 import type { Basis, College, Course } from '../types'
 
-/** 자동이면 석차로 환산할 수 있는 과목이 하나라도 있을 때 석차, 없으면 평균. 모든 전형에 같은 기준을 쓴다 */
+/**
+ * 자동이면 등급이 있는 과목 학점의 80% 이상에 석차가 있을 때만 석차, 모자라면 평균. 모든 전형에 같은 기준을 쓴다.
+ * 석차는 학생부에 없어 일부 과목만 아는 사람이 있고, 몇 과목의 석차만으로 환산하면 나머지 과목이 빠진다.
+ */
 export function resolveBasis(courses: Course[], setting: College['basis']): Basis {
   if (setting !== 'auto') return setting
-  return nineByRank(courses).used > 0 ? 'rank' : 'average'
+  const ranked = totals(courses.filter(c => rankStatus(c) === 'ok')).credits
+  return ranked > 0 && ranked * 5 >= totals(courses).credits * 4 ? 'rank' : 'average'
+}
+
+/** 석차를 넣었는데도 자동이 평균 기준을 고른 이유 */
+export function rankNote(courses: Course[], setting: College['basis']): string | null {
+  const { used } = nineByRank(courses)
+  if (setting !== 'auto' || used === 0 || resolveBasis(courses, setting) === 'rank') return null
+  return `석차가 ${used}/${courses.filter(isGraded).length}과목뿐이라 평균 기준으로 보여 줘요`
 }
 
 export interface OverallNine {

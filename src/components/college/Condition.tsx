@@ -1,5 +1,5 @@
 import { useState, type Dispatch } from 'react'
-import { overallNine, resolveBasis } from '../../lib/college/basis'
+import { overallNine, rankNote, resolveBasis } from '../../lib/college/basis'
 import { EXAM_AREAS, type AppData, type College } from '../../lib/types'
 import type { Action } from '../../state'
 import { ExamGrades } from './ExamGrades'
@@ -16,6 +16,7 @@ export function Condition({ data, dispatch }: { data: AppData; dispatch: Dispatc
   const { basis: setting, exam } = data.college
   const basis = resolveBasis(data.courses, setting)
   const nine = overallNine(data.courses, basis)
+  const note = rankNote(data.courses, setting)
   const blank = EXAM_AREAS.filter(area => exam[area] === null).length
   const examText = blank === 0 ? '입력됨' : blank === EXAM_AREAS.length ? '입력 전' : `${blank}개 비어 있음`
 
@@ -30,6 +31,7 @@ export function Condition({ data, dispatch }: { data: AppData; dispatch: Dispatc
         </button>
       </div>
       {nine.total === 0 && <p className="hint">성적 탭에서 등급을 넣으면 입결과 비교해요.</p>}
+      {note !== null && <p className="hint">{note}.</p>}
       {basis === 'rank' && nine.total > 0 && nine.used === 0 && (
         <p className="hint">석차를 넣은 과목이 없어요. 석차를 넣거나 평균 기준으로 바꿔 주세요.</p>
       )}
@@ -49,8 +51,8 @@ export function Condition({ data, dispatch }: { data: AppData; dispatch: Dispatc
               ))}
             </div>
             <small>
-              {basis === 'rank' ? `석차 ${nine.used}/${nine.total}과목으로 환산해요.` : '전 과목 평균을 환산표에 넣어요.'} 자동은 석차를
-              넣은 과목이 있으면 석차로 계산해요.
+              {basis === 'rank' ? `석차 ${nine.used}/${nine.total}과목으로 환산해요.` : '전 과목 평균을 환산표에 넣어요.'} 자동은 학점의
+              80% 이상에 석차를 넣었을 때 석차로 계산해요.
             </small>
           </fieldset>
         </div>
