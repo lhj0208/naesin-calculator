@@ -22,7 +22,10 @@ export function Modal({ open, title, onClose, children }: Props) {
       ref={ref}
       className="settings"
       aria-labelledby={id}
-      onClose={onClose}
+      // 안쪽에 연 창이 닫히는 신호도 여기까지 올라온다
+      onClose={e => {
+        if (e.target === ref.current) onClose()
+      }}
       onClick={e => {
         if (e.target === ref.current) onClose()
       }}

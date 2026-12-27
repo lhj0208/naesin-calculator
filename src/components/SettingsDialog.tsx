@@ -27,7 +27,10 @@ export function SettingsDialog({ open, onClose, theme, onTheme, onMoveIn, ...dat
       ref={ref}
       className="settings"
       aria-labelledby="settings-title"
-      onClose={onClose}
+      // 안쪽에 연 창이 닫히는 신호도 여기까지 올라온다
+      onClose={e => {
+        if (e.target === ref.current) onClose()
+      }}
       onClick={e => {
         if (e.target === ref.current) onClose()
       }}
