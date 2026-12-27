@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { average } from '../average'
-import { nineByAverage, nineByRank } from '../nineGrade'
+import { nineByRank, positionNine } from '../nineGrade'
 import { makeCourse } from '../testCourse'
-import { overallNine, rankNote, resolveBasis } from './basis'
+import { nineText, overallNine, rankNote, resolveBasis } from './basis'
 
 const plain = makeCourse({ credits: 4, grade: 2 })
 const ranked = makeCourse({ credits: 4, grade: 1, rank: 8, headcount: 200 })
@@ -52,7 +51,15 @@ describe('전 과목 환산값', () => {
   test('기존 계산과 같은 값에 쓴 과목 수를 붙인다', () => {
     const value = nineByRank(courses).average
     expect(overallNine(courses, 'rank')).toEqual({ nine: { low: value, high: value }, used: 1, total: 2 })
-    expect(overallNine(courses, 'average')).toEqual({ nine: nineByAverage(average(courses)), used: 2, total: 2 })
+    expect(overallNine(courses, 'average')).toEqual({ nine: positionNine(courses), used: 2, total: 2 })
+  })
+
+  test('전 과목 1등급은 표의 맨 끝 묶음이라 이내라고 적는다', () => {
+    const at = (grades: (1 | 2)[]) => nineText(overallNine(grades.map(grade => makeCourse({ grade })), 'average'))
+    expect(at([1, 1])).toBe('1.39 이내')
+    expect(at([1, 2])).toBe('약 2.32')
+    expect(nineText(overallNine([ranked], 'rank'))).toBe('1.00')
+    expect(nineText(overallNine([], 'average'))).toBe('–')
   })
 
   test('값이 없는 경우와 3등급보다 낮은 평균', () => {

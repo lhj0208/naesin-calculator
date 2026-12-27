@@ -41,8 +41,8 @@ describe('목표 평균의 등급제', () => {
 
   test('9등급제면 두 자료로 바꾸고 더 엄격한 값으로 계산한다. 5등급 목표는 그대로 남는다', () => {
     expect(goalTarget(goal, { ...plan, scale: '9' })).toEqual({
-      target: 1.25,
-      five: { low: expect.closeTo(1.249, 3), high: expect.closeTo(1.328, 3) },
+      target: 1.27,
+      five: { low: expect.closeTo(1.274, 3), high: expect.closeTo(1.328, 3) },
       outOfTable: false,
     })
   })

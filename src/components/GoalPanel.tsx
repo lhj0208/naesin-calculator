@@ -2,7 +2,7 @@ import { useState, type Dispatch } from 'react'
 import { goalChoices } from '../lib/college/fiveCut'
 import { formatAverage, formatRange, particle } from '../lib/format'
 import { goalTarget, solveGoal, type Solved } from '../lib/goal'
-import { NINE_TABLE_MIN } from '../lib/nineGrade'
+import { NINE_TABLE_MAX, NINE_TABLE_MIN } from '../lib/nineGrade'
 import { parseCut, parseInteger, parseTarget } from '../lib/storage'
 import type { AppData, GoalScale, GoalUntil } from '../lib/types'
 import type { Action } from '../state'
@@ -183,7 +183,7 @@ export function GoalPanel({ data, dispatch }: { data: AppData; dispatch: Dispatc
       <div className="goal-result" aria-live="polite">
         {outOfTable ? (
           <p className="empty">
-            이 9등급은 5등급으로 바꿀 수 없어요. {formatAverage(NINE_TABLE_MIN)}부터 6.93 사이로 넣어 주세요.
+            이 9등급은 5등급으로 바꿀 수 없어요. {formatAverage(NINE_TABLE_MIN)}부터 {formatAverage(NINE_TABLE_MAX)} 사이로 넣어 주세요.
           </p>
         ) : (
           <Result {...solved} />

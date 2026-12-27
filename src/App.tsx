@@ -25,8 +25,8 @@ import { useTheme } from './theme'
 import { useNewVersion } from './useNewVersion'
 import { useRoute } from './useRoute'
 
-/** 2026년 9월 자료로 환산표를 바꿨다는 안내 */
-const TABLE_NOTICE = 'nine-table-2026-09'
+/** 학기 수에 맞는 자료와 3-1 기준 자료로 환산을 바꿨다는 안내 */
+const TABLE_NOTICE = 'nine-table-2026-12'
 /** 예전 숫자를 본 적이 없는 사람에게는 알리지 않는다 */
 const skipTableNotice = () => writeView(browserStorage(), { seen: [...readView(browserStorage()).seen, TABLE_NOTICE] })
 

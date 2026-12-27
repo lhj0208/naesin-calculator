@@ -4,7 +4,7 @@ import { createDefaultData } from '../defaults'
 import { fiveCutOf, goalChoices } from './fiveCut'
 
 test('5등급 컷은 내가 넣은 값이 먼저고, 없으면 9등급 컷을 환산한 범위다', () => {
-  expect(fiveCutOf('a', 1.89, {})).toEqual({ low: expect.closeTo(1.249, 3), high: expect.closeTo(1.328, 3), isMine: false })
+  expect(fiveCutOf('a', 1.89, {})).toEqual({ low: expect.closeTo(1.274, 3), high: expect.closeTo(1.328, 3), isMine: false })
   expect(fiveCutOf('a', 1.89, { a: 1.4 })).toEqual({ low: 1.4, high: 1.4, isMine: true })
   // 9등급 컷이 없거나 표보다 높아도 직접 넣을 수 있다
   expect(fiveCutOf('a', null, { a: 1.4 })).toEqual({ low: 1.4, high: 1.4, isMine: true })
@@ -25,7 +25,7 @@ describe('목표로 고를 수 있는 내 대학의 컷', () => {
 
   test('별표한 전형이 먼저 나오고 한 번만 나온다', () => {
     const choices = goalChoices(data, '5')
-    expect(choices[0]).toMatchObject({ id: 'konkuk-1', isStarred: true, value: 1.25, name: '건국대 KU지역균형' })
+    expect(choices[0]).toMatchObject({ id: 'konkuk-1', isStarred: true, value: 1.27, name: '건국대 KU지역균형' })
     expect(new Set(choices.map(c => c.id)).size).toBe(choices.length)
   })
 

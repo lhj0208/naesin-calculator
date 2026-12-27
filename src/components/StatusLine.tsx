@@ -1,6 +1,6 @@
 import { average } from '../lib/average'
-import { basisText, overallNine, resolveBasis } from '../lib/college/basis'
-import { formatAverage, formatRange } from '../lib/format'
+import { basisText, nineText, overallNine, resolveBasis } from '../lib/college/basis'
+import { formatAverage } from '../lib/format'
 import type { AppData } from '../lib/types'
 
 /** 모든 탭 위에 붙는 한 줄. 같은 숫자가 크게 나오는 홈에서는 숨긴다 */
@@ -13,7 +13,7 @@ export function StatusLine({ data }: { data: AppData }) {
         평균 <b>{formatAverage(average(data.courses))}</b>
       </span>
       <span>
-        9등급 <b>{nine.nine ? formatRange(nine.nine) : '–'}</b> <small>{basisText(basis, nine)}</small>
+        9등급 <b>{nineText(nine).replace('약 ', '')}</b> <small>{basisText(basis, nine)}</small>
       </span>
     </p>
   )

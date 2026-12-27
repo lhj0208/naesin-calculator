@@ -166,6 +166,7 @@ function Why({ view, isWholeAverage }: { view: TrackView; isWholeAverage: boolea
   if (mine.kind === 'ok') {
     const from = isWholeAverage ? '전 과목' : '반영 교과'
     lines.push(`내 환산값은 ${from}${mine.excluded > 0 ? ` 중 석차가 없는 ${mine.excluded}과목을 빼고` : '으로'} 구했어요.`.replace('교과으로', '교과로'))
+    if (view.basis === 'average') lines.push('3학년 1학기까지 지금 평균을 유지했을 때의 비교예요. 지금 위치를 나타내는 홈의 9등급과는 다를 수 있어요.')
   }
 
   return (

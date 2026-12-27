@@ -48,7 +48,7 @@ export function Condition({ data, dispatch }: { data: AppData; dispatch: Dispatc
               ))}
             </div>
             <small>
-              {basis === 'rank' ? `석차 ${nine.used}/${nine.total}과목으로 환산해요.` : '전 과목 평균을 두 자료의 환산표에 넣어요.'} 자동은 학점의
+              {basis === 'rank' ? `석차 ${nine.used}/${nine.total}과목으로 환산해요.` : '3학년 1학기까지 지금 평균을 유지한다고 보고 두 자료로 환산해요.'} 자동은 학점의
               80% 이상에 석차를 넣었을 때 석차로 계산해요.
             </small>
           </fieldset>

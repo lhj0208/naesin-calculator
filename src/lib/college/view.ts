@@ -1,4 +1,4 @@
-import type { AppData, TrackType } from '../types'
+import type { AppData, Basis, TrackType } from '../types'
 import { resolveBasis } from './basis'
 import { compareTrack, myNineGrade, type Comparison, type MyNineGrade } from './compare'
 import { extraCoursesOf, findUniversity, tracksOf, type Track } from './data'
@@ -23,6 +23,8 @@ export interface TrackView {
   /** 5등급제 컷(예측). 9등급 컷이 없거나 바꿀 수 없으면 null */
   five: FiveCut | null
   mine: MyNineGrade
+  /** 내 환산값을 구한 기준 */
+  basis: Basis
   comparison: Comparison
   verdict: ShortLabel<VerdictTone>
   minimum: ShortLabel<MinimumTone>
@@ -69,6 +71,7 @@ export function viewItem(item: Item, data: AppData): TrackView {
     cut,
     five: fiveCutOf(item.id, cut.value, data.extra.cuts5),
     mine,
+    basis,
     comparison,
     verdict: trackLabel(comparison),
   }

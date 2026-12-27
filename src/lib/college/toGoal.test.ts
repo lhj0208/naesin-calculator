@@ -17,11 +17,11 @@ const data: Pick<AppData, 'courses' | 'goal' | 'extra'> = {
 
 test('컷을 두 자료 중 더 엄격한 5등급 평균으로 바꿔 앞으로 필요한 평균을 구한다', () => {
   const { target, solved } = cutToGoal(fiveByNine(1.89), data)!
-  expect(target).toBe(1.25)
+  expect(target).toBe(1.27)
   expect(solved.result?.kind).toBe('impossible')
   expect(solved.best).toBeCloseTo(207 / 133, 9)
   // 적어 둔 목표 평균 3은 쓰지 않는다
-  expect(cutToGoal(fiveByNine(3.3), data)!.solved.result).toEqual({ kind: 'ok', value: expect.closeTo((2 * 133 - 154) / 53, 9) })
+  expect(cutToGoal(fiveByNine(3.3), data)!.solved.result).toEqual({ kind: 'ok', value: expect.closeTo((2.01 * 133 - 154) / 53, 9) })
 })
 
 test('5등급 컷이 없으면 null이다', () => {

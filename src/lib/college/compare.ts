@@ -1,5 +1,5 @@
-import { average, isGraded } from '../average'
-import { NINE_TABLE_MIN, nineByAverage, nineByRank, type Nine } from '../nineGrade'
+import { isGraded } from '../average'
+import { comparisonNine, NINE_TABLE_MIN, nineByRank, type Nine } from '../nineGrade'
 import type { Basis, Course, TrackType } from '../types'
 import { COMFORTABLE_MAX, SIMILAR_MAX } from './criteria'
 import type { Subjects } from './data'
@@ -38,7 +38,7 @@ export function myNineGrade(
     const { average: value, excluded } = nineByRank(used)
     return value === null ? { kind: 'noRanks' } : { kind: 'ok', low: value, high: value, excluded }
   }
-  const nine = nineByAverage(average(used))
+  const nine = comparisonNine(used)
   return nine === null ? { kind: 'noGrades' } : { kind: 'ok', low: nine.low, high: nine.high, excluded: 0 }
 }
 

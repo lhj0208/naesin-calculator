@@ -1,9 +1,9 @@
 import { useRef, useState, type Dispatch } from 'react'
 import { average, isGraded, SETS, type SetId } from '../lib/average'
-import { basisText, overallNine, resolveBasis } from '../lib/college/basis'
+import { basisText, nineText, overallNine, resolveBasis } from '../lib/college/basis'
 import { buildList } from '../lib/college/list'
 import { included } from '../lib/criteria'
-import { formatAverage, formatRange } from '../lib/format'
+import { formatAverage } from '../lib/format'
 import { topPercent } from '../lib/nineGrade'
 import type { Route } from '../lib/route'
 import type { AppData } from '../lib/types'
@@ -125,7 +125,7 @@ export function Home({ data, dispatch, go, onCloseTableNotice, onSample, confirm
       <AverageDialog open={explaining} onClose={() => setExplaining(false)} data={data} dispatch={dispatch} />
       {onCloseTableNotice && (
         <p className="notice slim">
-          환산표를 새 자료로 바꿔 숫자가 달라졌어요.
+          9등급 환산을 새로 설계해 숫자와 대학 판정이 달라졌어요.
           <button type="button" className="text" onClick={onCloseTableNotice}>
             확인
           </button>
@@ -155,7 +155,7 @@ export function Home({ data, dispatch, go, onCloseTableNotice, onSample, confirm
                 </Info>
               </dt>
               <dd>
-                {nine.nine ? `${basis === 'average' ? '약 ' : ''}${formatRange(nine.nine)}` : '–'}
+                {nineText(nine)}
                 <small>
                   {basisText(basis, nine)}
                   {top !== null && `, 상위 약 ${Math.round(top)}%`}

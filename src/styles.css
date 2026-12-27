@@ -862,6 +862,7 @@ a.button:hover {
 
 /* 9등급 환산 설명 */
 .methods {
+  margin: 1rem 0;
   display: grid;
   gap: 1.25rem;
 }

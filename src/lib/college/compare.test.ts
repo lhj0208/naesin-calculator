@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { NINE_TABLE_MIN, nineByAverage } from '../nineGrade'
+import { comparisonNine, NINE_TABLE_MIN } from '../nineGrade'
 import { makeCourse } from '../testCourse'
 import type { Basis } from '../types'
 import { compareTrack, myNineGrade, verdict } from './compare'
@@ -38,14 +38,14 @@ describe('내 환산값', () => {
     makeCourse({ name: '한국사1', group: '사회', credits: 4, grade: 2 }),
     makeCourse({ name: '통합사회1', group: '사회', credits: 4, grade: 3 }),
   ]
-  const ok = (avg: number) => ({ kind: 'ok', low: nineByAverage(avg)!.low, high: nineByAverage(avg)!.high, excluded: 0 })
+  const ok = (used: typeof courses) => ({ kind: 'ok', low: comparisonNine(used)!.low, high: comparisonNine(used)!.high, excluded: 0 })
 
   test('전 과목, 또는 확인된 반영 교과만 쓴다', () => {
-    expect(myNineGrade(courses, null, 'average')).toEqual(ok(9 / 4))
-    expect(myNineGrade(courses, subjectsOf('cau-1'), 'average')).toEqual(ok(9 / 4))
-    expect(myNineGrade(courses, subjectsOf('hanyang-1'), 'average')).toEqual(ok(6 / 3))
+    expect(myNineGrade(courses, null, 'average')).toEqual(ok(courses))
+    expect(myNineGrade(courses, subjectsOf('cau-1'), 'average')).toEqual(ok(courses))
+    expect(myNineGrade(courses, subjectsOf('hanyang-1'), 'average')).toEqual(ok([courses[0], courses[2], courses[3]]))
     // 경희대 자연계열: 국어, 수학, 영어, 과학과 한국사
-    expect(myNineGrade(courses, subjectsOf('khu-1'), 'average', extraCoursesOf('khu-1'))).toEqual(ok(3 / 2))
+    expect(myNineGrade(courses, subjectsOf('khu-1'), 'average', extraCoursesOf('khu-1'))).toEqual(ok([courses[0], courses[2]]))
   })
 
   test('석차 기준은 석차가 없는 과목 수를 알려준다', () => {
@@ -58,7 +58,7 @@ describe('내 환산값', () => {
     expect(myNineGrade([], null, 'average')).toEqual({ kind: 'noGrades' })
     expect(myNineGrade([], null, 'rank')).toEqual({ kind: 'noGrades' })
     expect(myNineGrade([courses[1]], subjectsOf('hanyang-1'), 'average')).toEqual({ kind: 'noGrades' })
-    expect(myNineGrade([makeCourse({ grade: 4 })], null, 'average')).toEqual(ok(4))
+    expect(myNineGrade([makeCourse({ grade: 4 })], null, 'average')).toMatchObject({ kind: 'ok', low: 6.21 })
   })
 })
 
@@ -69,7 +69,7 @@ describe('전형 비교', () => {
   test('평균 기준에서 컷이 환산표의 최솟값보다 낮으면 판정하지 않는다', () => {
     const at = (basis: Basis, cut70: number) => compareTrack({ ...base, basis, cut70 })
     expect(at('average', 1.12)).toEqual({ kind: 'notJudged', why: 'belowTable' })
-    // 경기 자료의 최솟값은 1.24지만 한 자료로만 판정하지 않는다
+    // PEN AI는 1.18까지 있지만 한 자료로만 판정하지 않는다
     expect(at('average', NINE_TABLE_MIN - 0.01)).toEqual({ kind: 'notJudged', why: 'belowTable' })
     expect(at('average', NINE_TABLE_MIN)).toMatchObject({ kind: 'judged', label: '입결과 비슷' })
     const same = { d: 0.27, label: '입결보다 부족' }
@@ -77,15 +77,15 @@ describe('전형 비교', () => {
   })
 
   test('두 자료의 판정이 다르면 자료에 따라 다르다고 한다', () => {
-    const judge = (avg: number, cut70: number) => compareTrack({ ...base, cut70, mine: { kind: 'ok', ...nineByAverage(avg)!, excluded: 0 } })
-    expect(judge(1.5, 2.05)).toEqual({
+    const judge = (low: number, high: number, cut70: number) => compareTrack({ ...base, cut70, mine: { kind: 'ok', low, high, excluded: 0 } })
+    expect(judge(2.2, 2.39, 2.05)).toEqual({
       kind: 'judged',
       low: { d: 0.15, label: '입결과 비슷' },
       high: { d: 0.34, label: '입결보다 부족' },
       label: '자료에 따라 다름',
     })
-    expect(judge(2, 1.89)).toMatchObject({ label: '입결보다 부족' })
-    expect(judge(1.5, 2.7)).toMatchObject({ label: '입결보다 여유' })
+    expect(judge(3.11, 3.28, 1.89)).toMatchObject({ label: '입결보다 부족' })
+    expect(judge(2.2, 2.39, 2.7)).toMatchObject({ label: '입결보다 여유' })
   })
 
   test('종합과 과기원은 컷이 있어도 판정하지 않는다', () => {

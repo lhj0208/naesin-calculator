@@ -1,5 +1,6 @@
-import { average, isGraded, totals } from '../average'
-import { nineByAverage, nineByRank, type Nine } from '../nineGrade'
+import { isGraded, totals } from '../average'
+import { formatAverage, formatRange } from '../format'
+import { nineByRank, positionNine, type Nine, type Position } from '../nineGrade'
 import { rankStatus } from '../rankGrade'
 import type { Basis, College, Course } from '../types'
 
@@ -21,7 +22,7 @@ export function rankNote(courses: Course[], setting: College['basis']): string |
 }
 
 export interface OverallNine {
-  nine: Nine | null
+  nine: Nine | Position | null
   /** 계산에 쓴 과목 수와 등급이 있는 과목 수 */
   used: number
   total: number
@@ -31,11 +32,18 @@ export interface OverallNine {
 export const basisText = (basis: Basis, { used, total }: OverallNine): string =>
   basis === 'rank' ? `석차 ${used}/${total}과목` : '평균 기준'
 
+/** 지금 위치를 적는 말. 전 과목 1등급은 표의 맨 끝 묶음이라 "이내"라고 적는다 */
+export function nineText({ nine }: OverallNine): string {
+  if (nine === null) return '–'
+  if (!('isTop' in nine)) return formatRange(nine)
+  return nine.isTop ? `${formatAverage(nine.high)} 이내` : `약 ${formatRange(nine)}`
+}
+
 export function overallNine(courses: Course[], basis: Basis): OverallNine {
   const total = courses.filter(isGraded).length
   if (basis === 'rank') {
     const { average: value, used } = nineByRank(courses)
     return { nine: value === null ? null : { low: value, high: value }, used, total }
   }
-  return { nine: nineByAverage(average(courses)), used: total, total }
+  return { nine: positionNine(courses), used: total, total }
 }
