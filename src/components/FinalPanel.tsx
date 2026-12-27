@@ -1,7 +1,7 @@
 import { useState, type Dispatch } from 'react'
 import { createExamPlan, finalScores, type FinalResult, type FinalRow } from '../lib/finalScore'
 import { browserStorage, readView } from '../lib/prefs'
-import { startSemester } from '../lib/semester'
+import { examCourse, startSemester } from '../lib/semester'
 import { parseScore } from '../lib/storage'
 import type { AppData, ExamPlan } from '../lib/types'
 import type { Action } from '../state'
@@ -30,7 +30,7 @@ export function FinalPanel({ data, dispatch }: { data: AppData; dispatch: Dispat
   const { courses, extra } = data
   const [chosen, setChosen] = useState<string | null>(null)
   const semester = startSemester(courses, readView(browserStorage()).semester)
-  const course = courses.find(c => c.id === chosen) ?? courses.find(c => c.semester === semester) ?? courses[0]
+  const course = courses.find(c => c.id === chosen) ?? examCourse(courses, semester)
   const plan = (course && extra.exams[course.id]) ?? createExamPlan()
   const result = finalScores(plan)
 

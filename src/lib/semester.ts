@@ -12,3 +12,9 @@ export function previousSemester(courses: Course[], to: SemesterId): SemesterId 
   const before = SEMESTERS.slice(0, SEMESTERS.indexOf(to))
   return before.findLast(s => courses.some(c => c.semester === s && c.name.trim() !== '')) ?? null
 }
+
+/** 기말 필요 점수를 처음 열 과목. 보던 학기의 등급 없는 과목이 먼저다 */
+export function examCourse(courses: Course[], semester: SemesterId): Course | undefined {
+  const isBlank = (c: Course) => c.grade === null
+  return courses.find(c => c.semester === semester && isBlank(c)) ?? courses.find(isBlank) ?? courses.find(c => c.semester === semester) ?? courses[0]
+}

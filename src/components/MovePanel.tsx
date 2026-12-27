@@ -55,7 +55,7 @@ export function MovePanel({ data, onMoveIn }: Props) {
         </button>
       </div>
       {open && (
-        <div className="move">
+        <div className="transfer">
           <p>
             <b>이 링크에는 성적이 들어 있어요.</b> 나에게만 보내고, 다른 기기에서 열면 옮길지 물어봐요. 성적은 서버로 가지 않아요.
           </p>

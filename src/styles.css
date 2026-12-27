@@ -917,7 +917,6 @@ a.button:hover {
   flex: 0 1 auto;
   align-items: center;
   gap: 0.5rem;
-  min-width: 0;
   padding: 0;
   font-weight: 600;
   text-align: left;
@@ -1778,6 +1777,10 @@ small.mine {
   color: inherit;
 }
 
+.to-goal + .caution {
+  margin-top: 0.75rem;
+}
+
 .caution {
   color: var(--error);
 }
@@ -1883,34 +1886,39 @@ dialog::backdrop {
   color: var(--muted);
 }
 
+.settings .message:empty {
+  min-height: 0;
+  margin: 0;
+}
+
 .settings .message {
   margin-top: 0.5rem;
 }
 
-.move,
-.move form {
+.transfer,
+.transfer form {
   display: grid;
   justify-items: start;
   gap: 0.5rem;
 }
 
-.move {
+.transfer {
   margin-top: 0.75rem;
   padding: 0.75rem 1rem;
   background: var(--tint);
   border-radius: 0.375rem;
 }
 
-.move .field {
+.transfer .field {
   width: 100%;
 }
 
-.move form {
+.transfer form {
   margin-top: 0.5rem;
   width: 100%;
 }
 
-.move button:not(.primary) {
+.transfer button:not(.primary) {
   background: var(--sheet);
 }
 
@@ -2311,6 +2319,11 @@ dialog::backdrop {
 
   .course-more {
     grid-template-columns: 2fr repeat(3, 1fr);
+  }
+
+  .course-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
   }
 
 
