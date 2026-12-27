@@ -4,6 +4,7 @@ import { parseInteger } from '../lib/storage'
 import { GRADES, GROUPS, type Course, type Grade5, type GradeValue, type SubjectGroup } from '../lib/types'
 import { CreditsField } from './CreditsField'
 import { NumberField } from './NumberField'
+import { RankTable } from './RankTable'
 
 export interface Expansion {
   /** 펼치면서 초점을 둘 칸 */
@@ -110,6 +111,7 @@ export function CourseRow({ course, expansion, onExpand, onCollapse, onChange, i
               ))}
             </select>
           </label>
+          <RankTable course={course} />
           <div className="course-actions">
             <button type="button" className="text move" disabled={isFirst} aria-label={`${label} 위로`} onClick={() => move(-1)}>
               위로
