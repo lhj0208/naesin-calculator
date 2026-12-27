@@ -7,7 +7,8 @@ interface Inferred {
   group: SubjectGroup
 }
 
-const compact = (name: string) => name.replace(/\s/g, '')
+/** 띄어쓰기만 다른 이름을 같은 과목으로 본다 */
+export const compact = (name: string) => name.replace(/\s/g, '')
 
 /** 석차등급이 나오지 않는 사회·과학 융합선택 9과목 */
 const UNGRADED = new Map<string, Inferred>(

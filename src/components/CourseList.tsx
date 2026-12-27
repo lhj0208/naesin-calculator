@@ -3,7 +3,7 @@ import { average, isGraded } from '../lib/average'
 import { EMPTY_COURSE_EXTRA } from '../lib/courseInfo'
 import { formatAverage } from '../lib/format'
 import { browserStorage, readView, writeView } from '../lib/prefs'
-import { startSemester } from '../lib/semester'
+import { previousSemester, startSemester } from '../lib/semester'
 import { parseInteger } from '../lib/storage'
 import type { Course, Extra, SemesterId } from '../lib/types'
 import type { Action } from '../state'
@@ -30,6 +30,7 @@ export function CourseList({ courses, extra, dispatch: send, confirm }: Props) {
   const [headcount, setHeadcount] = useState<number | null>(null)
   const [filling, setFilling] = useState(false)
   const [pasting, setPasting] = useState(false)
+  const previous = previousSemester(courses, semester)
   const listed = courses.filter(c => c.semester === semester)
   const gradable = listed.filter(c => c.grade !== 'none')
   const graded = gradable.filter(isGraded).length
@@ -116,6 +117,11 @@ export function CourseList({ courses, extra, dispatch: send, confirm }: Props) {
         <button type="button" aria-haspopup="dialog" onClick={() => setPasting(true)}>
           표 붙여넣기
         </button>
+        {previous !== null && (
+          <button type="button" onClick={() => dispatch({ type: 'copySemester', from: previous, to: semester })}>
+            {previous} 과목 복사
+          </button>
+        )}
         {listed.length > 0 && (
           <button type="button" aria-expanded={filling} onClick={() => setFilling(!filling)}>
             수강자 수 한꺼번에

@@ -3,6 +3,7 @@ import { average, isGraded, SETS, type SetId } from '../lib/average'
 import { basisText, overallNine, resolveBasis } from '../lib/college/basis'
 import { buildList } from '../lib/college/list'
 import { included } from '../lib/criteria'
+import { createDefaultData } from '../lib/defaults'
 import { formatAverage, formatRange } from '../lib/format'
 import { topPercent } from '../lib/nineGrade'
 import type { Route } from '../lib/route'
@@ -12,6 +13,7 @@ import { useMinWidth } from '../useMinWidth'
 import { AverageDialog } from './AverageDialog'
 import { BreakdownChart } from './BreakdownChart'
 import { TrackLine } from './college/TrackLine'
+import type { Confirmation } from './ConfirmDialog'
 import { Info } from './Info'
 import { LimitsDialog } from './LimitsDialog'
 import { NineGradePanel } from './NineGradePanel'
@@ -33,15 +35,22 @@ interface Props {
   /** 환산표가 바뀌어 숫자가 달라졌다는 안내. 닫지 않은 사람에게만 있다 */
   onCloseTableNotice: (() => void) | null
   onSample(): void
+  confirm(confirmation: Confirmation): void
 }
 
-export function Home({ data, dispatch, go, onCloseTableNotice, onSample }: Props) {
+export function Home({ data, dispatch, go, onCloseTableNotice, onSample, confirm }: Props) {
   const { courses, college } = data
   const isWide = useMinWidth(64)
   const picks = useRef<HTMLElement>(null)
   const [explaining, setExplaining] = useState(false)
   const [showingLimits, setShowingLimits] = useState(false)
   if (!courses.some(isGraded)) {
+    const isDefault = JSON.stringify(courses) === JSON.stringify(createDefaultData().courses)
+    const openGrades = () => go({ tab: 'grades', detail: null })
+    const startEmpty = () => {
+      dispatch({ type: 'startEmpty' })
+      openGrades()
+    }
     return (
       <div className="steps">
         <p className="promise">가입·광고 없음, 성적은 이 기기에만</p>
@@ -54,10 +63,27 @@ export function Home({ data, dispatch, go, onCloseTableNotice, onSample }: Props
             </li>
           ))}
         </ol>
-        <button type="button" className="primary" onClick={() => go({ tab: 'grades', detail: null })}>
-          성적 넣기 시작
+        <button type="button" className="primary" onClick={openGrades}>
+          {isDefault ? '기본 과목으로 시작' : '성적 넣기 시작'}
         </button>
         <div className="start-more">
+          {courses.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                isDefault
+                  ? startEmpty()
+                  : confirm({
+                      title: '과목을 모두 비울까요?',
+                      body: '직접 고친 과목 이름과 학점도 함께 지워요. 목표와 대학 목록은 그대로예요.',
+                      confirmLabel: '비우기',
+                      onConfirm: startEmpty,
+                    })
+              }
+            >
+              빈 상태로 시작
+            </button>
+          )}
           <button type="button" onClick={onSample}>
             예시 성적으로 둘러보기
           </button>

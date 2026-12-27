@@ -215,6 +215,37 @@ test('과목을 추가하면서 id를 정할 수 있다', () => {
   expect(next.courses.at(-1)).toMatchObject({ id: 'new', semester: '3-1', name: '' })
 })
 
+describe('빈 시작과 과목 복사', () => {
+  test('빈 상태로 시작하면 과목과 그에 딸린 값만 비운다', () => {
+    const before = reducer(reducer(state, { type: 'setCourseExtra', id: 'a', patch: { kind: '일반' } }), { type: 'addUniversity', universityId: 'ajou' })
+    const next = reducer(before, { type: 'startEmpty' })
+    expect(next).toMatchObject({ courses: [], scenarios: { A: {}, B: {} }, extra: { courses: {}, exams: {} } })
+    expect(next.goal).toBe(before.goal)
+    expect(next.college).toBe(before.college)
+  })
+
+  test('이름, 학점, 교과군, 종류만 옮기고 등급과 석차는 비운다', () => {
+    const from = makeCourse({ id: 'm', semester: '1-1', name: '대수', group: '수학', credits: 3, grade: 2, rank: 20, tieCount: 2, headcount: 178 })
+    const lab = makeCourse({ id: 'e', semester: '1-1', name: '체육1', group: '기타', credits: 2, grade: 'none' })
+    const already = makeCourse({ id: 'k', semester: '1-2', name: '물 리학', grade: 1 })
+    const before: AppData = {
+      ...state,
+      courses: [from, lab, makeCourse({ semester: '1-1', name: '' }), makeCourse({ semester: '1-1', name: '물리학' }), already],
+      extra: { ...state.extra, courses: { m: { kind: '일반', achievement: 'A', excluded: true } } },
+    }
+    const next = reducer(before, { type: 'copySemester', from: '1-1', to: '1-2' })
+    const copied = next.courses.slice(5)
+    expect(copied).toEqual([
+      { ...from, id: copied[0].id, semester: '1-2', grade: null, rank: null, tieCount: null, headcount: null },
+      // 석차등급이 없는 과목이라는 사실은 등급이 아니라 과목의 성질이다
+      { ...lab, id: copied[1].id, semester: '1-2' },
+    ])
+    expect(new Set(next.courses.map(c => c.id)).size).toBe(7)
+    expect(next.courses[4]).toBe(already)
+    expect(next.extra.courses[copied[0].id]).toEqual({ kind: '일반', achievement: null, excluded: false })
+  })
+})
+
 describe('과목 순서', () => {
   const course = (id: string, semester: '1-1' | '1-2') => makeCourse({ id, semester })
   // 학기가 섞여 저장돼 있어도 같은 학기 안에서만 움직인다

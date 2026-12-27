@@ -1,4 +1,4 @@
-import { inferCourse } from './courseInfo'
+import { compact, inferCourse } from './courseInfo'
 import { parseRank } from './rankGrade'
 import { parseInteger } from './storage'
 import { ACHIEVEMENTS, GRADES, type Achievement, type Course, type GradeValue, type SemesterId, type SubjectGroup } from './types'
@@ -28,8 +28,6 @@ export interface PasteItem {
   before: GradeValue
   include: boolean
 }
-
-const compact = (text: string) => text.replace(/\s/g, '')
 
 /** 탭으로 나뉜 표를 읽는다. 탭이 하나도 없으면 두 칸 이상의 빈칸으로 나눈다 */
 export function readTable(text: string): string[][] {

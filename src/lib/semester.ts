@@ -6,3 +6,9 @@ export function startSemester(courses: Course[], saved: SemesterId | null): Seme
   const has = (test: (c: Course) => boolean) => (s: SemesterId) => courses.some(c => c.semester === s && test(c))
   return saved ?? SEMESTERS.find(has(c => c.grade === null)) ?? SEMESTERS.findLast(has(isGraded)) ?? SEMESTERS[0]
 }
+
+/** 과목을 복사해 올 학기. 이름 있는 과목이 있는 바로 앞 학기다 */
+export function previousSemester(courses: Course[], to: SemesterId): SemesterId | null {
+  const before = SEMESTERS.slice(0, SEMESTERS.indexOf(to))
+  return before.findLast(s => courses.some(c => c.semester === s && c.name.trim() !== '')) ?? null
+}

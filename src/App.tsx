@@ -238,6 +238,7 @@ export function App() {
             go={go}
             onCloseTableNotice={tableNotice && !sample ? closeTableNotice : null}
             onSample={openSample}
+            confirm={setConfirmation}
           />
         </div>
         <div hidden={route.tab !== 'grades'}>

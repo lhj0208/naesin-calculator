@@ -1,5 +1,5 @@
 import { tracksOf } from './lib/college/data'
-import { EMPTY_COURSE_EXTRA, inferCourse } from './lib/courseInfo'
+import { compact, EMPTY_COURSE_EXTRA, inferCourse } from './lib/courseInfo'
 import type { PasteItem } from './lib/paste'
 import { gradeToFill } from './lib/rankGrade'
 import type {
@@ -26,6 +26,10 @@ export type Action =
   | { type: 'addCourse'; semester: SemesterId; id?: string }
   | { type: 'updateCourse'; id: string; patch: Partial<Omit<Course, 'id'>> }
   | { type: 'removeCourse'; id: string }
+  /** 과목을 모두 지우고 빈 상태로 시작한다. 목표와 대학 목록은 그대로 둔다 */
+  | { type: 'startEmpty' }
+  /** 과목의 이름, 학점, 교과군, 종류만 옮긴다. 이미 있는 이름은 건너뛴다 */
+  | { type: 'copySemester'; from: SemesterId; to: SemesterId }
   /** 미리보기에서 고른 줄만 넣는다. 읽지 못한 칸은 원래 값을 지킨다 */
   | { type: 'applyPaste'; semester: SemesterId; items: PasteItem[] }
   | { type: 'setCourseExtra'; id: string; patch: Partial<CourseExtra> }
@@ -136,6 +140,18 @@ export function reducer(state: AppData, action: Action): AppData {
           ? { ...state.extra, courses: without(state.extra.courses, action.id), exams: without(state.extra.exams, action.id) }
           : state.extra,
       }
+    case 'startEmpty':
+      return { ...state, courses: [], scenarios: { A: {}, B: {} }, extra: { ...state.extra, courses: {}, exams: {} } }
+    case 'copySemester': {
+      const taken = new Set(state.courses.filter(c => c.semester === action.to).map(c => compact(c.name)))
+      const sources = state.courses.filter(c => c.semester === action.from && c.name.trim() !== '' && !taken.has(compact(c.name)))
+      return sources.reduce((next, { id, name, group, credits, grade }) => {
+        const course: Course = { ...newCourse(action.to), name, group, credits, grade: grade === 'none' ? 'none' : null }
+        const kind = state.extra.courses[id]?.kind ?? null
+        const added = { ...next, courses: [...next.courses, course] }
+        return kind === null ? added : withCourseExtra(added, course.id, { kind })
+      }, state)
+    }
     case 'applyPaste':
       return action.items.filter(item => item.include).reduce((next, item) => pasteOne(next, item, action.semester), state)
     case 'setCourseExtra':
