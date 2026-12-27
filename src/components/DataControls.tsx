@@ -1,4 +1,8 @@
 import { useRef, useState } from 'react'
+import { backupStatus, markBackup, readBackup } from '../lib/backup'
+import { today } from '../lib/browser'
+import { browserStorage } from '../lib/prefs'
+import { isGraded } from '../lib/average'
 import { parseData } from '../lib/storage'
 import type { AppData } from '../lib/types'
 import type { Confirmation } from './ConfirmDialog'
@@ -18,22 +22,19 @@ function download(href: string, name: string) {
   a.click()
 }
 
-/** 이 기기의 날짜로 YYYY-MM-DD */
-function today() {
-  const d = new Date()
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-')
-}
-
 export function DataControls({ data, confirm, onImport, onReset }: DataControlsProps) {
   const file = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
   const [drawing, setDrawing] = useState(false)
+  const backup = readBackup(browserStorage())
+  const status = backupStatus(data, backup)
   const say = (text: string, error = false) => setMessage({ text, error })
 
   const exportFile = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
     download(url, `naesin-${today()}.json`)
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    markBackup(browserStorage(), data, today())
     say('백업 파일을 내보냈어요.')
   }
 
@@ -51,8 +52,11 @@ export function DataControls({ data, confirm, onImport, onReset }: DataControlsP
       body: `지금 성적과 대학 목록을 모두 바꿉니다. 파일에는 ${parsed.data.courses.length}과목과 대학 ${parsed.data.college.list.length}곳이 있어요.`,
       confirmLabel: '불러오기',
       onConfirm: () => {
-        if (onImport(parsed.data)) say('백업 파일을 불러왔어요.')
-        else say('불러오지 못했어요. 브라우저의 저장 공간이 모자라요. 지금 성적과 대학 목록은 그대로예요.', true)
+        if (onImport(parsed.data)) {
+          // 방금 불러온 파일이 곧 백업이다
+          markBackup(browserStorage(), parsed.data, today())
+          say('백업 파일을 불러왔어요.')
+        } else say('불러오지 못했어요. 브라우저의 저장 공간이 모자라요. 지금 성적과 대학 목록은 그대로예요.', true)
       },
     })
   }
@@ -93,6 +97,13 @@ export function DataControls({ data, confirm, onImport, onReset }: DataControlsP
     <>
       <h3>저장과 백업</h3>
       <div className="backup">
+        {backup !== null && (
+          <p className={status === 'stale' ? 'backup-state stale' : 'backup-state'}>
+            <b>마지막 백업 {backup.at}</b>
+            {status === 'stale' && ' 그 뒤에 내용이 바뀌었어요. 다시 내보내 주세요.'}
+          </p>
+        )}
+        {backup === null && data.courses.some(isGraded) && <p className="backup-state stale">아직 백업한 적이 없어요. 한 번 내보내 두세요.</p>}
         <div className="backup-buttons">
           <button type="button" className="primary" onClick={exportFile}>
             내보내기
@@ -105,6 +116,17 @@ export function DataControls({ data, confirm, onImport, onReset }: DataControlsP
           성적은 이 기기의 브라우저에만 저장돼요. 브라우저가 데이터를 지울 수 있으니 가끔 내보내기로 백업하세요. 다른 기기에서는
           불러오기로 옮길 수 있어요.
         </p>
+        <details>
+          <summary>홈 화면에 추가해 앱처럼 쓰기</summary>
+          <p>
+            아이폰의 사파리는 7일 동안 열지 않은 사이트의 저장 칸을 지울 수 있어요. 홈 화면에 추가하면 이 규칙에서 빠지고 인터넷 없이도
+            열려요. 아이폰은 사파리의 공유 단추에서, 안드로이드는 크롬 메뉴에서 "홈 화면에 추가"를 누르세요.
+          </p>
+          <p>
+            아이폰에서는 추가한 앱의 저장 칸이 사파리와 따로라서 처음에는 비어 있어요. 성적이 사라진 것이 아니에요. 추가하기 전에
+            내보내고, 앱에서 불러오세요.
+          </p>
+        </details>
       </div>
       <input
         ref={file}

@@ -1669,6 +1669,17 @@ dialog::backdrop {
   gap: 0.5rem;
 }
 
+.backup .backup-state {
+  margin: 0 0 0.625rem;
+}
+
+.backup .backup-state.stale {
+  padding: 0.5rem 0.75rem;
+  color: var(--warn-ink);
+  background: var(--warn-bg);
+  border-radius: 0.375rem;
+}
+
 .backup p {
   margin: 0.5rem 0 1rem;
   font-size: 0.9375rem;

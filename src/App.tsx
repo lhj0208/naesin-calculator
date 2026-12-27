@@ -4,17 +4,21 @@ import { ConfirmDialog, type Confirmation } from './components/ConfirmDialog'
 import { CourseList } from './components/CourseList'
 import { GoalPanel } from './components/GoalPanel'
 import { Home } from './components/Home'
+import { KakaoNotice } from './components/KakaoNotice'
 import { ScenarioPanel } from './components/ScenarioPanel'
 import { SettingsDialog } from './components/SettingsDialog'
 import { Summary } from './components/Summary'
 import { TopBar } from './components/TopBar'
+import { isGraded } from './lib/average'
 import { createAutosave } from './lib/autosave'
+import { keepStorage } from './lib/browser'
 import { createDefaultData } from './lib/defaults'
 import { browserStorage, readView, writeView } from './lib/prefs'
 import { clearOwnKeys, COLLEGE_KEY, DATA_KEY, EXTRA_KEY, loadData } from './lib/storage'
 import type { AppData } from './lib/types'
 import { reducer } from './state'
 import { useTheme } from './theme'
+import { useNewVersion } from './useNewVersion'
 import { useRoute } from './useRoute'
 
 /** 2026년 9월 자료로 환산표를 바꿨다는 안내 */
@@ -92,6 +96,13 @@ export function App() {
     setTableNotice(false)
   }
 
+  const hasNewVersion = useNewVersion()
+
+  const hasGrades = data.courses.some(isGraded)
+  useEffect(() => {
+    if (hasGrades) void keepStorage()
+  }, [hasGrades])
+
   const shownTab = useRef(route.tab)
   useEffect(() => {
     if (shownTab.current === route.tab) return
@@ -160,6 +171,15 @@ export function App() {
     <>
       <TopBar tab={route.tab} data={data} onSettings={() => setSettingsOpen(true)} />
       <main>
+        <KakaoNotice />
+        {hasNewVersion && (
+          <p className="notice slim" role="status">
+            새 버전이 있어요. 성적은 그대로예요.
+            <button type="button" className="text" onClick={() => location.reload()}>
+              새로고침
+            </button>
+          </p>
+        )}
         {corruptReason !== null && (
           <p className="notice" role="alert">
             저장된 성적을 읽을 수 없어요. {corruptReason} 원래 값을 지우지 않으려고 자동 저장을 멈췄어요. 설정에서 초기화하거나 백업 파일을 불러오면 다시 저장해요.
