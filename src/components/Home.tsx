@@ -1,4 +1,4 @@
-import { useRef, type Dispatch } from 'react'
+import { useRef, useState, type Dispatch } from 'react'
 import { average, isGraded, SETS, type SetId } from '../lib/average'
 import { basisText, overallNine, resolveBasis } from '../lib/college/basis'
 import { buildList } from '../lib/college/list'
@@ -8,6 +8,7 @@ import type { Route } from '../lib/route'
 import type { AppData } from '../lib/types'
 import type { Action } from '../state'
 import { useMinWidth } from '../useMinWidth'
+import { AverageDialog } from './AverageDialog'
 import { BreakdownChart } from './BreakdownChart'
 import { TrackLine } from './college/TrackLine'
 import { Info } from './Info'
@@ -35,6 +36,7 @@ export function Home({ data, dispatch, go, onCloseTableNotice }: Props) {
   const { courses, college } = data
   const isWide = useMinWidth(64)
   const picks = useRef<HTMLElement>(null)
+  const [explaining, setExplaining] = useState(false)
   if (!courses.some(isGraded)) {
     return (
       <div className="steps">
@@ -80,6 +82,7 @@ export function Home({ data, dispatch, go, onCloseTableNotice }: Props) {
 
   return (
     <>
+      <AverageDialog open={explaining} onClose={() => setExplaining(false)} courses={courses} />
       {onCloseTableNotice && (
         <p className="notice slim">
           환산표를 새 자료로 바꿔 숫자가 달라졌어요.
@@ -92,6 +95,11 @@ export function Home({ data, dispatch, go, onCloseTableNotice }: Props) {
         <section aria-labelledby="average-title">
           <h2 id="average-title">전 과목 평균</h2>
           <p className="big">{formatAverage(all)}</p>
+          <p className="under-big">
+            <button type="button" className="text" aria-haspopup="dialog" onClick={() => setExplaining(true)}>
+              계산 과정
+            </button>
+          </p>
           <Ruler value={all} numbered />
           <dl className="averages">
             <div>

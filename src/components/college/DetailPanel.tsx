@@ -115,7 +115,7 @@ function Why({ view, isWholeAverage }: { view: TrackView; isWholeAverage: boolea
     const { d } = low
     if (low.d !== high.d) {
       lines.push(`내 환산값에서 70% 컷을 뺀 차이는 자료에 따라 ${formatDiff(low.d)}에서 ${formatDiff(high.d)}까지예요.`)
-      if (label === '자료에 따라 다름') lines.push(`한쪽 자료로는 ${low.label.slice(4)}, 다른 쪽으로는 ${high.label.slice(4)}이에요.`)
+      if (label === '자료에 따라 다름') lines.push(`자료마다 판정이 달라요: ${low.label.split(' ')[1]}, ${high.label.split(' ')[1]}.`)
     } else
       lines.push(
         d === 0 ? '내 환산값이 70% 컷과 같아요.' : `내 환산값이 70% 컷보다 ${formatAverage(Math.abs(d))} ${d > 0 ? '커요. 컷보다 낮은' : '작아요. 컷보다 높은'} 성적이에요.`,
