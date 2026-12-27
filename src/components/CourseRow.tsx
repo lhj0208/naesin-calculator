@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { CUTS5, gradeFromRank, rankStatus } from '../lib/rankGrade'
+import { CUTS5, gradeFromRank, gradeToFill, parseRank, rankStatus } from '../lib/rankGrade'
 import { parseInteger } from '../lib/storage'
 import { GRADES, GROUPS, type Course, type Grade5, type GradeValue, type SubjectGroup } from '../lib/types'
 import { CreditsField } from './CreditsField'
@@ -25,6 +25,7 @@ interface Props {
 
 const CHOICES: Exclude<GradeValue, null>[] = [...GRADES, 'none']
 const parseCount = (text: string) => parseInteger(text, 1)
+const parseRankOnly = (text: string) => parseRank(text)?.rank ?? null
 
 export function CourseRow({ course, expansion, onExpand, onCollapse, onChange, isFirst, isLast, onMove, onRemove }: Props) {
   const label = course.name || '이름 없는 과목'
@@ -34,6 +35,13 @@ export function CourseRow({ course, expansion, onExpand, onCollapse, onChange, i
   useEffect(() => {
     if (expansion?.focus) more.current?.querySelector<HTMLInputElement>(`input[name="${expansion.focus}"]`)?.focus()
   }, [expansion])
+
+  /** 석차 칸을 벗어날 때 등급이 비었으면 채운다. 치는 도중의 숫자로 등급이 정해지지 않게 끝난 뒤에 한다 */
+  const settle = (patch: Partial<Course> = {}) => {
+    const grade = gradeToFill({ ...course, ...patch })
+    if (grade !== null) onChange({ ...patch, grade })
+    else if (Object.keys(patch).length > 0) onChange(patch)
+  }
 
   const move = (delta: -1 | 1) => {
     onMove(delta)
@@ -87,7 +95,18 @@ export function CourseRow({ course, expansion, onExpand, onCollapse, onChange, i
             <span>과목명</span>
             <input type="text" name="name" value={course.name} onChange={e => onChange({ name: e.target.value })} />
           </label>
-          <NumberField label="석차" name="rank" nullable value={course.rank} parse={parseCount} onCommit={rank => onChange({ rank })} />
+          <NumberField
+            label="석차"
+            name="rank"
+            nullable
+            value={course.rank}
+            parse={parseRankOnly}
+            onCommit={rank => onChange({ rank })}
+            onDone={text => {
+              const parsed = parseRank(text)
+              settle(parsed?.tieCount ? { rank: parsed.rank, tieCount: parsed.tieCount } : {})
+            }}
+          />
           <NumberField
             label="동점자 수"
             placeholder="1"
@@ -95,6 +114,7 @@ export function CourseRow({ course, expansion, onExpand, onCollapse, onChange, i
             value={course.tieCount}
             parse={parseCount}
             onCommit={tieCount => onChange({ tieCount })}
+            onDone={() => settle()}
           />
           <NumberField
             label="수강자 수"
@@ -102,6 +122,7 @@ export function CourseRow({ course, expansion, onExpand, onCollapse, onChange, i
             value={course.headcount}
             parse={parseCount}
             onCommit={headcount => onChange({ headcount })}
+            onDone={() => settle()}
           />
           <label className="field">
             <span>교과군</span>
@@ -140,7 +161,7 @@ interface RankResultProps {
 function RankResult({ course, expanded, onApply }: RankResultProps) {
   const { rank, tieCount, headcount } = course
   const status = rankStatus(course)
-  if (status === 'empty') return expanded ? <p className="rank-result">동점자 수는 나를 포함한 수예요. 비우면 1명이에요.</p> : null
+  if (status === 'empty') return expanded ? <p className="rank-result">석차는 12(3)처럼 넣어도 돼요. 동점자 수는 나를 포함한 수예요. 비우면 1명이에요.</p> : null
   if (status === 'invalid') return <p className="rank-result error">석차와 동점자 수가 수강자 수보다 커요</p>
   if (status === 'incomplete' || rank === null || headcount === null) {
     if (!expanded) return null

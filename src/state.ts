@@ -1,4 +1,5 @@
 import { tracksOf } from './lib/college/data'
+import { gradeToFill } from './lib/rankGrade'
 import type {
   AppData,
   College,
@@ -21,6 +22,8 @@ export type Action =
   | { type: 'addCourse'; semester: SemesterId; id?: string }
   | { type: 'updateCourse'; id: string; patch: Partial<Omit<Course, 'id'>> }
   | { type: 'removeCourse'; id: string }
+  /** 그 학기에서 수강자 수가 빈 과목만 채운다. 석차등급이 없는 과목은 건너뛴다 */
+  | { type: 'fillHeadcount'; semester: SemesterId; headcount: number }
   /** 같은 학기 안에서 한 칸 옮긴다 */
   | { type: 'moveCourse'; id: string; delta: -1 | 1 }
   | { type: 'setOverride'; scenario: ScenarioId; id: string; grade: Grade5 | null }
@@ -81,6 +84,15 @@ export function reducer(state: AppData, action: Action): AppData {
         ...state,
         courses: state.courses.filter(c => c.id !== action.id),
         scenarios: { A: without(state.scenarios.A, action.id), B: without(state.scenarios.B, action.id) },
+      }
+    case 'fillHeadcount':
+      return {
+        ...state,
+        courses: state.courses.map(c => {
+          if (c.semester !== action.semester || c.headcount !== null || c.grade === 'none') return c
+          const filled = { ...c, headcount: action.headcount }
+          return { ...filled, grade: gradeToFill(filled) ?? c.grade }
+        }),
       }
     case 'moveCourse': {
       const { courses } = state

@@ -1,10 +1,25 @@
-import type { Course } from './types'
+import type { Course, Grade5 } from './types'
 
 /** 등급별 누적 비율(정수 퍼센트) */
 export const CUTS5 = [10, 34, 66, 90, 100] as const
 export const CUTS9 = [4, 11, 23, 40, 60, 77, 89, 96, 100] as const
 
 const isCount = (n: number) => Number.isInteger(n) && n >= 1
+
+/** "12"나 학교가 쓰는 "12(3)" 표기를 읽는다. 괄호 안은 나를 포함한 동점자 수다 */
+export function parseRank(text: string): { rank: number; tieCount: number | null } | null {
+  const match = /^\s*(\d+)\s*(?:\(\s*(\d+)\s*\))?\s*$/.exec(text)
+  if (!match) return null
+  const rank = Number(match[1])
+  const tieCount = match[2] === undefined ? null : Number(match[2])
+  return isCount(rank) && (tieCount === null || isCount(tieCount)) ? { rank, tieCount } : null
+}
+
+/** 등급이 아직 비었고 석차로 구할 수 있을 때만 채울 등급. 직접 고른 등급은 바꾸지 않는다 */
+export function gradeToFill({ grade, rank, tieCount, headcount }: Course): Grade5 | null {
+  if (grade !== null || rank === null || headcount === null) return null
+  return gradeFromRank({ rank, tieCount, headcount }, CUTS5) as Grade5 | null
+}
 
 /** 등급마다 마지막 등수. 수강자 수가 잘못됐으면 null */
 export function rankTable(headcount: number, cuts: readonly number[] = CUTS5): number[] | null {

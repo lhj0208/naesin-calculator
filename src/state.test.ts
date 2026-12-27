@@ -27,6 +27,23 @@ test('과목 하나만 고친다', () => {
   expect(next.courses[1]).toBe(state.courses[1])
 })
 
+test('수강자 수를 학기 전체의 빈칸에만 넣고, 석차가 있던 과목은 등급도 채운다', () => {
+  const at = (id: string, patch: object) => makeCourse({ id, semester: '1-1', ...patch })
+  const before = {
+    ...state,
+    courses: [at('blank', {}), at('filled', { headcount: 100 }), at('ranked', { rank: 24 }), at('none', { grade: 'none' }), at('other', { semester: '1-2' })],
+  }
+  const { courses } = reducer(before, { type: 'fillHeadcount', semester: '1-1', headcount: 230 })
+  expect(courses.map(c => [c.id, c.headcount, c.grade])).toEqual([
+    ['blank', 230, null],
+    ['filled', 100, null],
+    ['ranked', 230, 2],
+    ['none', null, 'none'],
+    ['other', null, null],
+  ])
+  expect(courses[1]).toBe(before.courses[1])
+})
+
 test('과목을 지우면 시나리오에서도 뺀다', () => {
   const next = reducer(state, { type: 'removeCourse', id: 'a' })
   expect(next.courses.map(c => c.id)).toEqual(['b'])

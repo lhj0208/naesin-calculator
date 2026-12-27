@@ -1,10 +1,14 @@
 import { useState, type Dispatch } from 'react'
 import { average, isGraded } from '../lib/average'
 import { formatAverage } from '../lib/format'
-import { SEMESTERS, type Course } from '../lib/types'
+import { browserStorage, readView, writeView } from '../lib/prefs'
+import { startSemester } from '../lib/semester'
+import { parseInteger } from '../lib/storage'
+import type { Course, SemesterId } from '../lib/types'
 import type { Action } from '../state'
 import type { Confirmation } from './ConfirmDialog'
 import { CourseRow, type Expansion } from './CourseRow'
+import { NumberField } from './NumberField'
 import { SemesterTabs } from './SemesterTabs'
 
 interface Props {
@@ -13,18 +17,29 @@ interface Props {
   confirm(confirmation: Confirmation): void
 }
 
-export function CourseList({ courses, dispatch, confirm }: Props) {
-  const [semester, setSemester] = useState(SEMESTERS[0])
+const parseCount = (text: string) => parseInteger(text, 1)
+
+export function CourseList({ courses, dispatch: send, confirm }: Props) {
+  const [semester, setSemester] = useState(() => startSemester(courses, readView(browserStorage()).semester))
   /** 한 번에 한 과목만 펼친다 */
   const [expanded, setExpanded] = useState<({ id: string } & Expansion) | null>(null)
+  const [headcount, setHeadcount] = useState<number | null>(null)
+  const [filling, setFilling] = useState(false)
   const listed = courses.filter(c => c.semester === semester)
   const gradable = listed.filter(c => c.grade !== 'none')
   const graded = gradable.filter(isGraded).length
 
   /** 펼친 채 두면 돌아왔을 때 초점이 다시 입력칸으로 튄다 */
-  const changeSemester = (next: typeof semester) => {
+  const changeSemester = (next: SemesterId) => {
+    writeView(browserStorage(), { semester: next })
     setSemester(next)
     setExpanded(null)
+  }
+
+  /** 학기를 고르지 않고 바로 고친 사람도 다음에 같은 학기로 돌아온다 */
+  const dispatch: Dispatch<Action> = action => {
+    writeView(browserStorage(), { semester })
+    send(action)
   }
 
   const remove = (course: Course) =>
@@ -74,9 +89,34 @@ export function CourseList({ courses, dispatch, confirm }: Props) {
           />
         ))}
       </ul>
-      <button type="button" className="add" onClick={add}>
-        {semester} 과목 추가
-      </button>
+      <div className="list-tools">
+        <button type="button" className="add" onClick={add}>
+          {semester} 과목 추가
+        </button>
+        {listed.length > 0 && (
+          <button type="button" aria-expanded={filling} onClick={() => setFilling(!filling)}>
+            수강자 수 한꺼번에
+          </button>
+        )}
+      </div>
+      {filling && listed.length > 0 && (
+        <form
+          className="fill"
+          onSubmit={e => {
+            e.preventDefault()
+            if (headcount === null) return
+            dispatch({ type: 'fillHeadcount', semester, headcount })
+            setHeadcount(null)
+            setFilling(false)
+          }}
+        >
+          <NumberField label={`${semester} 수강자 수`} nullable value={headcount} parse={parseCount} onCommit={setHeadcount} />
+          <button type="submit" className="primary" disabled={headcount === null}>
+            빈칸에 넣기
+          </button>
+          <small>이미 넣은 값은 그대로 둬요.</small>
+        </form>
+      )}
     </section>
   )
 }

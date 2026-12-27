@@ -1,8 +1,10 @@
 import { useState, type Dispatch } from 'react'
 import { SETS, type SetId } from '../lib/average'
 import { formatAverage, formatDiff } from '../lib/format'
+import { browserStorage, readView } from '../lib/prefs'
 import { compareScenarios } from '../lib/scenario'
-import { GRADES, SEMESTERS, type AppData, type Grade5, type ScenarioId } from '../lib/types'
+import { startSemester } from '../lib/semester'
+import { GRADES, type AppData, type Grade5, type ScenarioId } from '../lib/types'
 import type { Action } from '../state'
 import { Info } from './Info'
 import { SemesterTabs } from './SemesterTabs'
@@ -21,7 +23,7 @@ function Diff({ value }: { value: number | null }) {
 }
 
 export function ScenarioPanel({ data, dispatch }: { data: AppData; dispatch: Dispatch<Action> }) {
-  const [semester, setSemester] = useState(SEMESTERS[0])
+  const [semester, setSemester] = useState(() => startSemester(data.courses, readView(browserStorage()).semester))
   const choosable = data.courses.filter(c => c.grade !== 'none')
   const listed = choosable.filter(c => c.semester === semester)
   const changed = (s: ScenarioId) => choosable.filter(c => Object.hasOwn(data.scenarios[s], c.id)).length

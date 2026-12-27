@@ -973,9 +973,31 @@ legend {
   color: var(--error);
 }
 
-.add {
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 0.75rem;
+}
+
+.add {
   border-style: dashed;
+}
+
+.fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.fill .field {
+  width: 9rem;
+}
+
+.fill small {
+  flex-basis: 100%;
 }
 
 /* 목표 */
@@ -1762,8 +1784,9 @@ dialog::backdrop {
     margin-top: 0.75rem;
   }
 
-  .add {
-    width: 100%;
+  .list-tools button {
+    flex: 1 0 calc(50% - 0.25rem);
+    padding: 0 0.25rem;
   }
 
   .compare,
