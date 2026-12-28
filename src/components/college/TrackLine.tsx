@@ -1,6 +1,7 @@
+import { fiveCutText } from '../../lib/college/fiveCut'
 import type { Item } from '../../lib/college/list'
 import { viewItem } from '../../lib/college/view'
-import { formatAverage, formatRange } from '../../lib/format'
+import { formatAverage } from '../../lib/format'
 import type { AppData } from '../../lib/types'
 import { Badge } from './Badge'
 
@@ -38,8 +39,8 @@ export function TrackLine({ item, data, starred, withUniversity = false, selecte
           <span>
             <small>9등급{view.cut.label === '평균' && ' 평균'}</small> {formatAverage(view.cut.value)}
           </span>{' '}
-          <span className={view.five?.isMine ? 'five mine' : 'five'}>
-            <small>5등급</small> {view.five ? formatRange(view.five) : '–'}
+          <span className={view.five?.from === 'mine' ? 'five mine' : 'five'}>
+            <small>5등급</small> {view.five ? fiveCutText(view.five) : '–'}
           </span>
         </span>{' '}
         <span className="line-verdict">

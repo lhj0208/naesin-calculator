@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, type Dispatch } from 'react'
-import { NINE_TABLE_MIN } from '../../lib/nineGrade'
+import { fiveByNine, NINE_TABLE_MIN } from '../../lib/nineGrade'
 import { COMFORTABLE_MAX, SIMILAR_MAX } from '../../lib/college/criteria'
 import { admissions, type Track } from '../../lib/college/data'
+import { fiveCutText, type FiveCut } from '../../lib/college/fiveCut'
 import type { Item } from '../../lib/college/list'
 import { evaluateMinimum } from '../../lib/college/minimum'
 import { rangeOf, rangeText } from '../../lib/college/ranges'
@@ -28,13 +29,20 @@ interface Props {
   onGoal(): void
 }
 
+const FROM: Record<FiveCut['from'], string> = {
+  mine: '내가 넣은 값',
+  table: '대학 전체의 교과전형 범위',
+  converted: '9등급 컷을 두 자료로 바꾼 값',
+}
+
 /** 노트북에서는 목록 옆에, 핸드폰에서는 목록을 덮고 아래에서 열린다 */
 export function DetailPanel({ item, data, dispatch, confirm, onClose, onGoal }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const isWide = useMinWidth(48)
   const view = viewItem(item, data)
-  const whole = rangeOf(item.universityId)
+  const whole = item.type === '교과' ? rangeOf(item.universityId) : undefined
+  const converted = view.five?.from === 'table' && view.cut.value !== null ? fiveByNine(view.cut.value) : null
 
   useLayoutEffect(() => {
     const dialog = ref.current
@@ -92,18 +100,15 @@ export function DetailPanel({ item, data, dispatch, confirm, onClose, onGoal }: 
         <Scale view={view} />
         <div className="five-cut">
           <p>
-            5등급 컷 (예측) <b>{view.five ? `${view.five.isMine ? '' : '약 '}${formatRange(view.five)}` : '–'}</b>
-            <small>{view.five?.isMine ? '내가 넣은 값' : view.five ? '9등급 컷을 두 자료로 바꾼 값' : '바꿀 수 있는 9등급 컷이 없어요'}</small>
-            {item.type === '교과' && whole && (
-              <small>
-                대학 전체 {rangeText(whole)}
-              </small>
-            )}
+            5등급 컷 (예측) <b>{view.five ? `${view.five.from === 'converted' ? '약 ' : ''}${fiveCutText(view.five)}` : '–'}</b>
+            <small>{view.five ? FROM[view.five.from] : '바꿀 수 있는 9등급 컷이 없어요'}</small>
+            {converted && <small>이 전형의 9등급 컷을 바꾸면 약 {formatRange(converted)}</small>}
+            {view.five?.from === 'mine' && whole && <small>대학 전체 {rangeText(whole)}</small>}
           </p>
           <NumberField
             key={item.id}
             label="직접 넣기"
-            hint="비우면 환산값"
+            hint={whole ? '비우면 대학 전체 범위' : '비우면 환산값'}
             decimal
             nullable
             value={data.extra.cuts5[item.id] ?? null}

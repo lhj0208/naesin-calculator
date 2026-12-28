@@ -34,7 +34,7 @@ export type Action =
   /** 미리보기에서 고른 줄만 넣는다. 읽지 못한 칸은 원래 값을 지킨다 */
   | { type: 'applyPaste'; semester: SemesterId; items: PasteItem[] }
   | { type: 'setCourseExtra'; id: string; patch: Partial<CourseExtra> }
-  /** 전형의 5등급 컷(예측). null이면 비워 환산값으로 돌아간다 */
+  /** 전형의 5등급 컷(예측). null이면 비워 표의 범위나 환산값으로 돌아간다 */
   | { type: 'setCut5'; id: string; cut: number | null }
   | { type: 'setExamPlan'; id: string; plan: ExamPlan }
   /** 이름이 한국사로 시작하는 과목을 비교용 평균에서 한꺼번에 빼거나 넣는다 */

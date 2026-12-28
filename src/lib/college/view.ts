@@ -20,7 +20,7 @@ export interface TrackView {
   average: number | null
   /** 한 줄에 보일 입결 하나 */
   cut: { label: '70%' | '평균'; value: number | null }
-  /** 5등급제 컷(예측). 9등급 컷이 없거나 바꿀 수 없으면 null */
+  /** 5등급제 컷(예측). 받은 표에 없고 9등급 컷도 바꿀 수 없으면 null */
   five: FiveCut | null
   mine: MyNineGrade
   /** 내 환산값을 구한 기준 */
@@ -69,7 +69,7 @@ export function viewItem(item: Item, data: AppData): TrackView {
     cut70,
     average,
     cut,
-    five: fiveCutOf(item.id, cut.value, data.extra.cuts5),
+    five: fiveCutOf(item, cut.value, data.extra.cuts5),
     mine,
     basis,
     comparison,
