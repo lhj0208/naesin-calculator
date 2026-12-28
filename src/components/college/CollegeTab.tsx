@@ -10,6 +10,7 @@ import type { Confirmation } from '../ConfirmDialog'
 import { Info } from '../Info'
 import { Condition } from './Condition'
 import { DetailPanel } from './DetailPanel'
+import { RangeView } from './RangeView'
 import { Reorder } from './Reorder'
 import { TrackLine } from './TrackLine'
 import { UniversitySearch } from './UniversitySearch'
@@ -32,6 +33,8 @@ interface Props {
 export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose, onGoal }: Props) {
   const { college } = data
   const [filter, setFilter] = useState<Filter>('전체')
+  /** 상세 창은 내 목록 옆에 열리므로, 창이 열리면 늘 내 목록을 보여준다 */
+  const [isRanges, setIsRanges] = useState(false)
   const [editing, setEditing] = useState(false)
   const [adding, setAdding] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -42,6 +45,7 @@ export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose, o
   const { starred, groups } = buildList(college, filter)
   const open = detail === null ? undefined : findItem(college, detail)
   const isEmpty = college.list.length === 0
+  const showsRanges = isRanges && !open
 
   /** 창이 닫히면 키보드를 열었던 줄로 돌려보낸다 */
   const focusOpened = (id: string) =>
@@ -107,59 +111,78 @@ export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose, o
   return (
     <div className={open ? 'with-detail' : undefined} ref={root}>
       <h2 className="visually-hidden">대학</h2>
-      <Condition data={data} dispatch={dispatch} />
-      <div className="tools">
-        <div className="segmented" role="group" aria-label="전형 유형">
-          {FILTERS.map(value => (
-            <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
-              {value}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="text" disabled={isEmpty} aria-expanded={editing && !isEmpty} onClick={toggleEditing}>
-          {editing && !isEmpty ? '편집 끝' : '편집'}
+      <div className="segmented college-view" role="group" aria-label="보는 방법">
+        <button type="button" aria-pressed={!showsRanges} onClick={() => setIsRanges(false)}>
+          내 목록
         </button>
-        <button ref={addButton} type="button" className={adding ? undefined : 'primary'} aria-expanded={adding} onClick={() => setAdding(!adding)}>
-          {adding ? '검색 닫기' : '+ 대학 추가'}
+        <button
+          type="button"
+          aria-pressed={showsRanges}
+          onClick={() => {
+            setIsRanges(true)
+            if (open) onClose()
+          }}
+        >
+          내신으로 보기
         </button>
       </div>
-      {adding && (
-        <UniversitySearch
-          added={new Set(college.list.map(e => e.universityId))}
-          onAdd={u => dispatch({ type: 'addUniversity', universityId: u.id })}
-          onClose={() => {
-            setAdding(false)
-            addButton.current?.focus()
-          }}
-        />
-      )}
-
-      {isEmpty ? (
-        <p className="empty">대학을 추가하면 입결과 수능 최저를 비교해요.</p>
-      ) : editing ? (
-        <Reorder
-          list={college.list}
-          dispatch={dispatch}
-          confirm={confirm}
-          onEmpty={() => {
-            setEditing(false)
-            addButton.current?.focus()
-          }}
-        />
+      {showsRanges ? (
+        <RangeView data={data} dispatch={dispatch} />
       ) : (
         <>
-          {starred.length > 0 && (
-            <section className="group favorites" aria-label="관심 전형">
-              <h3>관심 전형</h3>
-              <ul>{starred.map((item, i) => line(item, i, 'favorites'))}</ul>
-            </section>
+          <Condition data={data} dispatch={dispatch} />
+          <div className="tools">
+            <div className="segmented" role="group" aria-label="전형 유형">
+              {FILTERS.map(value => (
+                <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>
+                  {value}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="text" disabled={isEmpty} aria-expanded={editing && !isEmpty} onClick={toggleEditing}>
+              {editing && !isEmpty ? '편집 끝' : '편집'}
+            </button>
+            <button ref={addButton} type="button" className={adding ? undefined : 'primary'} aria-expanded={adding} onClick={() => setAdding(!adding)}>
+              {adding ? '검색 닫기' : '+ 대학 추가'}
+            </button>
+          </div>
+          {adding && (
+            <UniversitySearch
+              added={new Set(college.list.map(e => e.universityId))}
+              onAdd={u => dispatch({ type: 'addUniversity', universityId: u.id })}
+              onClose={() => {
+                setAdding(false)
+                addButton.current?.focus()
+              }}
+            />
           )}
-          {groups.map(group => (
-            <UniversityGroup key={group.entry.universityId} group={group} onAddCustom={addCustom}>
-              {group.items.map((item, i) => line(item, i, 'group'))}
-            </UniversityGroup>
-          ))}
-          {starred.length + groups.length === 0 && <p className="empty">이 유형의 전형이 없어요.</p>}
+
+          {isEmpty ? (
+            <p className="empty">대학을 추가하면 입결과 수능 최저를 비교해요.</p>
+          ) : editing ? (
+            <Reorder
+              list={college.list}
+              dispatch={dispatch}
+              confirm={confirm}
+              onEmpty={() => {
+                setEditing(false)
+                addButton.current?.focus()
+              }}
+            />
+          ) : (
+            <>
+              {starred.length > 0 && (
+                <section className="group favorites" aria-label="관심 전형">
+                  <h3>관심 전형</h3>
+                  <ul>{starred.map((item, i) => line(item, i, 'favorites'))}</ul>
+                </section>
+              )}
+              {groups.map(group => (
+                <UniversityGroup key={group.entry.universityId} group={group} onAddCustom={addCustom}>
+                  {group.items.map((item, i) => line(item, i, 'group'))}
+                </UniversityGroup>
+              ))}
+              {starred.length + groups.length === 0 && <p className="empty">이 유형의 전형이 없어요.</p>}
         </>
       )}
 
@@ -178,6 +201,9 @@ export function CollegeTab({ data, dispatch, confirm, detail, onOpen, onClose, o
           <p>종합전형과 과기원은 서류와 면접의 영향이 커서 판정하지 않고 "참고만"으로 표시해요.</p>
         </Info>
       </div>
+
+        </>
+      )}
 
       {open && <DetailPanel item={open} data={data} dispatch={dispatch} confirm={confirm} onClose={onClose} onGoal={onGoal} />}
     </div>

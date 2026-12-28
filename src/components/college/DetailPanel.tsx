@@ -4,6 +4,7 @@ import { COMFORTABLE_MAX, SIMILAR_MAX } from '../../lib/college/criteria'
 import { admissions, type Track } from '../../lib/college/data'
 import type { Item } from '../../lib/college/list'
 import { evaluateMinimum } from '../../lib/college/minimum'
+import { gradeText, rangeOf } from '../../lib/college/ranges'
 import { cutToGoal } from '../../lib/college/toGoal'
 import { subjectsText, viewItem, type TrackView } from '../../lib/college/view'
 import { formatAverage, formatDiff, formatRange, particle } from '../../lib/format'
@@ -33,6 +34,7 @@ export function DetailPanel({ item, data, dispatch, confirm, onClose, onGoal }: 
   const title = useRef<HTMLHeadingElement>(null)
   const isWide = useMinWidth(48)
   const view = viewItem(item, data)
+  const whole = rangeOf(item.universityId)
 
   useLayoutEffect(() => {
     const dialog = ref.current
@@ -92,6 +94,11 @@ export function DetailPanel({ item, data, dispatch, confirm, onClose, onGoal }: 
           <p>
             5등급 컷 (예측) <b>{view.five ? `${view.five.isMine ? '' : '약 '}${formatRange(view.five)}` : '–'}</b>
             <small>{view.five?.isMine ? '내가 넣은 값' : view.five ? '9등급 컷을 두 자료로 바꾼 값' : '바꿀 수 있는 9등급 컷이 없어요'}</small>
+            {item.type === '교과' && whole && (
+              <small>
+                대학 전체 {gradeText(whole.low)}~{gradeText(whole.high)}
+              </small>
+            )}
           </p>
           <NumberField
             key={item.id}
