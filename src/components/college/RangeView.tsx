@@ -1,8 +1,8 @@
 import { useState, type Dispatch } from 'react'
 import { average } from '../../lib/average'
-import { formatAverage } from '../../lib/format'
+import { formatAverage, particle } from '../../lib/format'
 import { goalTarget } from '../../lib/goal'
-import { axisFor, gradeText, groupRanges, NEAR, ranges, rangesCsv, type GradeRange } from '../../lib/college/ranges'
+import { axisFor, groupRanges, NEAR, ranges, rangesCsv, rangeText, type GradeRange } from '../../lib/college/ranges'
 import type { AppData } from '../../lib/types'
 import type { Action } from '../../state'
 import { Info } from '../Info'
@@ -36,7 +36,7 @@ export function RangeView({ data, dispatch }: { data: AppData; dispatch: Dispatc
             <li key={item.name}>
               <button
                 type="button"
-                aria-label={`${item.name} ${gradeText(item.low)}부터 ${gradeText(item.high)}까지, ${isAdded ? '내 목록에 있음' : '내 목록에 추가'}`}
+                aria-label={`${item.name} ${rangeText(item)}, ${isAdded ? '내 목록에 있음' : '내 목록에 추가'}`}
                 onClick={() => {
                   if (!isAdded) dispatch({ type: 'addUniversity', universityId: item.universityId })
                   setMessage(isAdded ? `${item.name}: 이미 내 목록에 있어요.` : `${item.name}: 내 목록에 추가했어요.`)
@@ -46,7 +46,6 @@ export function RangeView({ data, dispatch }: { data: AppData; dispatch: Dispatc
                   <b>{item.name}</b>
                   {isAdded && <small>내 목록</small>}
                 </span>
-                <span className="range-end">{gradeText(item.low)}</span>
                 <span className="range-track">
                   <i
                     className={groups?.inside.includes(item) ? 'inside' : undefined}
@@ -54,7 +53,7 @@ export function RangeView({ data, dispatch }: { data: AppData; dispatch: Dispatc
                   />
                   {mine !== null && <u style={{ left: `${axis.percent(mine)}%` }} />}
                 </span>
-                <span className="range-end">{gradeText(item.high)}</span>
+                <span className="range-text">{rangeText(item)}</span>
               </button>
             </li>
           )
@@ -89,8 +88,8 @@ export function RangeView({ data, dispatch }: { data: AppData; dispatch: Dispatc
         <Info label="볼 만한 대학">
           <p className="popover-title">어떻게 정하나요?</p>
           <p>
-            {ranges.academicYear}학년도 교과전형 입결을 5등급제로 바꾼 예측이에요. 막대는 {ranges.basis}예요. 왼쪽 숫자가 높은 학과, 오른쪽
-            숫자가 낮은 학과 쪽이에요.
+            {ranges.academicYear}학년도 교과전형 입결을 5등급제로 바꾼 예측이에요. 막대는 {ranges.basis}예요. 1.16~1.43이면 가장 높은 학과가 1.16,
+            가장 낮은 학과가 1.43쯤이라는 뜻이에요.
           </p>
           <p>내 전 과목 평균이 막대 안에 있으면 그 성적대의 학과가 있다는 뜻이에요. 합격을 뜻하지 않고, 수능 최저와 서류는 빠져 있어요.</p>
           <p>5등급제의 실제 입결은 2028학년도 입시가 끝나야 나와요.</p>
@@ -147,20 +146,19 @@ export function RangeView({ data, dispatch }: { data: AppData; dispatch: Dispatc
         <button type="button" onClick={download}>
           엑셀로 받기 (CSV)
         </button>
+        {groups && <p className="lead">색칠한 곳은 {which === 'goal' ? '목표' : '지금'} 평균 {particle(formatAverage(mine), '이/가')} 들어가는 대학이에요.</p>}
         <table className="range-table">
           <thead>
             <tr>
               <th scope="col">대학</th>
-              <th scope="col">높은 쪽</th>
-              <th scope="col">낮은 쪽</th>
+              <th scope="col">5등급 범위</th>
             </tr>
           </thead>
           <tbody>
             {ranges.items.map(item => (
-              <tr key={item.name}>
+              <tr key={item.name} className={groups?.inside.includes(item) ? 'inside' : undefined}>
                 <th scope="row">{item.name}</th>
-                <td>{gradeText(item.low)}</td>
-                <td>{gradeText(item.high)}</td>
+                <td>{rangeText(item)}</td>
               </tr>
             ))}
           </tbody>

@@ -4,7 +4,7 @@ import { COMFORTABLE_MAX, SIMILAR_MAX } from '../../lib/college/criteria'
 import { admissions, type Track } from '../../lib/college/data'
 import type { Item } from '../../lib/college/list'
 import { evaluateMinimum } from '../../lib/college/minimum'
-import { gradeText, rangeOf } from '../../lib/college/ranges'
+import { rangeOf, rangeText } from '../../lib/college/ranges'
 import { cutToGoal } from '../../lib/college/toGoal'
 import { subjectsText, viewItem, type TrackView } from '../../lib/college/view'
 import { formatAverage, formatDiff, formatRange, particle } from '../../lib/format'
@@ -96,7 +96,7 @@ export function DetailPanel({ item, data, dispatch, confirm, onClose, onGoal }: 
             <small>{view.five?.isMine ? '내가 넣은 값' : view.five ? '9등급 컷을 두 자료로 바꾼 값' : '바꿀 수 있는 9등급 컷이 없어요'}</small>
             {item.type === '교과' && whole && (
               <small>
-                대학 전체 {gradeText(whole.low)}~{gradeText(whole.high)}
+                대학 전체 {rangeText(whole)}
               </small>
             )}
           </p>

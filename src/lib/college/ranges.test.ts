@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { findUniversity } from './data'
-import { axisFor, findRangeProblems, gradeText, groupRanges, rangeOf, rangesCsv, ranges, type GradeRange, type RangeData } from './ranges'
+import { axisFor, findRangeProblems, groupRanges, rangeOf, rangesCsv, rangeText, ranges, type GradeRange, type RangeData } from './ranges'
 
 describe('자료 검사', () => {
   test('범위가 뒤집히거나 겹치거나, 모르는 대학이거나, 출처나 확인일이 빠진 곳이 없다', () => {
@@ -71,8 +71,12 @@ test('대학 전체 범위는 캠퍼스가 따로 적힌 줄을 섞지 않는다
 
 test('엑셀에서 한글이 깨지지 않는 표를 만든다', () => {
   const lines = rangesCsv().split('\r\n')
-  expect(lines[0]).toBe('\uFEFF대학,높은 쪽(5등급),낮은 쪽(5등급)')
-  expect(lines[1]).toBe('연세대,1.04,1.13')
+  expect(lines[0]).toBe('\uFEFF대학,5등급 범위,시작,끝')
+  expect(lines[1]).toBe('연세대,1.04~1.13,1.04,1.13')
   expect(lines.filter(Boolean)).toHaveLength(41)
-  expect([1.1, 2.215, 2].map(gradeText)).toEqual(['1.10', '2.215', '2.00'])
+})
+
+test('범위는 물결표로 잇고, 한 등급뿐이면 숫자 하나만 쓴다', () => {
+  expect(rangeText({ low: 1.1, high: 2.215 })).toBe('1.10~2.215')
+  expect(rangeText({ low: 1.16, high: 1.16 })).toBe('1.16')
 })

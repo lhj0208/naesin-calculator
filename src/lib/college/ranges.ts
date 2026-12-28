@@ -36,7 +36,11 @@ export function findRangeProblems({ items, source, basis, checkedAt, academicYea
 }
 
 /** 둘째 자리까지 적고, 2.215처럼 셋째 자리가 있는 값은 그대로 적는다 */
-export const gradeText = (n: number): string => n.toFixed(3).replace(/0$/, '')
+const gradeText = (n: number): string => n.toFixed(3).replace(/0$/, '')
+
+/** 1.16~1.43. 한 등급뿐이면 숫자 하나만 쓴다 */
+export const rangeText = ({ low, high }: Pick<GradeRange, 'low' | 'high'>): string =>
+  low === high ? gradeText(low) : `${gradeText(low)}~${gradeText(high)}`
 
 /** 이만큼만 더 올리면 닿는 곳을 따로 보여준다 */
 export const NEAR = 0.15
@@ -81,4 +85,4 @@ export const rangeOf = (universityId: string): GradeRange | undefined => {
 
 /** 엑셀에서 바로 열리는 CSV. 맨 앞의 표시가 있어야 한글이 깨지지 않는다 */
 export const rangesCsv = (): string =>
-  ['\uFEFF대학,높은 쪽(5등급),낮은 쪽(5등급)', ...ranges.items.map(i => [i.name, gradeText(i.low), gradeText(i.high)].join()), ''].join('\r\n')
+  ['\uFEFF대학,5등급 범위,시작,끝', ...ranges.items.map(i => [i.name, rangeText(i), gradeText(i.low), gradeText(i.high)].join()), ''].join('\r\n')
