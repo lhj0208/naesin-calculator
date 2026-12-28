@@ -85,7 +85,7 @@ test('잘리거나 깨진 링크는 이유를 알려주고 아무것도 돌려�
 
 test('주소나 붙여 넣은 글에서 옮기기 링크만 골라낸다', () => {
   expect(transferIn('#move=1abc_-9')).toBe('1abc_-9')
-  expect(transferIn('https://milky-cute.github.io/naesin-calculator/#move=1abc 나에게')).toBe('1abc')
+  expect(transferIn('https://lhj0208.github.io/naesin-calculator/#move=1abc 나에게')).toBe('1abc')
   expect(transferIn('#home')).toBeNull()
   expect(transferIn('#move=')).toBeNull()
   expect(transferIn('')).toBeNull()

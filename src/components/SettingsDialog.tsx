@@ -51,7 +51,7 @@ export function SettingsDialog({ open, onClose, theme, onTheme, onMoveIn, ...dat
           <button type="button" aria-haspopup="dialog" onClick={() => setShowingLimits(true)}>
             이 계산기가 하지 않는 것
           </button>
-          <a className="button" href="https://github.com/milky-cute/naesin-calculator/issues" target="_blank" rel="noreferrer">
+          <a className="button" href="https://github.com/lhj0208/naesin-calculator/issues" target="_blank" rel="noreferrer">
             의견 보내기
           </a>
         </div>
